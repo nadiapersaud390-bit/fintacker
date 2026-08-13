@@ -188,6 +188,37 @@
   /* Loan direction */
   .loan-lend { border-left: 3px solid var(--green); }
   .loan-owe { border-left: 3px solid var(--red); }
+  .loan-page-head .page-title { margin-bottom: 5px; }
+  .loan-summary-card { position:relative; overflow:hidden; min-height:126px; }
+  .loan-summary-card::after { content:""; position:absolute; width:84px; height:84px; border-radius:50%; right:-28px; top:-30px; background:currentColor; opacity:.055; }
+  .loan-summary-icon { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; margin-bottom:14px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.06); }
+  .loan-setup-card { padding:0; overflow:hidden; }
+  .loan-setup-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:20px 22px; border-bottom:1px solid var(--border); background:linear-gradient(135deg,rgba(108,99,255,.1),rgba(0,212,170,.035)); }
+  .loan-setup-body { padding:21px 22px 22px; }
+  .loan-form-section { padding:17px; border:1px solid var(--border); border-radius:12px; background:rgba(13,15,20,.28); margin-bottom:14px; }
+  .loan-form-section:last-of-type { margin-bottom:18px; }
+  .loan-form-section-title { display:flex; align-items:center; gap:9px; font-size:.78rem; font-weight:750; color:#c9cedc; text-transform:uppercase; letter-spacing:.48px; margin-bottom:14px; }
+  .loan-step { width:23px; height:23px; border-radius:7px; display:grid; place-items:center; color:#fff; background:var(--accent); font-size:.68rem; }
+  .loan-account-hint { grid-column:1/-1; color:var(--muted); font-size:.73rem; line-height:1.5; padding:10px 12px; border-radius:8px; background:rgba(0,212,170,.055); border-left:3px solid var(--accent2); }
+  .loan-register-header { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; margin-bottom:16px; }
+  .loan-account-name { font-weight:700; color:var(--text); }
+  .loan-account-meta { color:var(--muted); font-size:.7rem; margin-top:4px; }
+  .loan-progress-inline { min-width:130px; }
+  .loan-progress-meta { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:.68rem; margin-bottom:6px; }
+  .loan-progress-inline .progress-bar { height:6px; }
+  .loan-action-group { display:flex; gap:5px; flex-wrap:wrap; min-width:240px; }
+  .loan-action-primary { background:rgba(0,212,170,.1); color:var(--accent2); border:1px solid rgba(0,212,170,.25); }
+  .loan-action-primary:hover { background:var(--accent2); color:#07120f; }
+  .loan-ledger-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .loan-ledger-metric { padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(13,15,20,.42); }
+  .loan-ledger-metric span { display:block; color:var(--muted); font-size:.67rem; text-transform:uppercase; letter-spacing:.35px; margin-bottom:5px; }
+  .loan-ledger-metric strong { font-size:.91rem; }
+  .loan-history-title { color:#cbd0dc; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.42px; margin:16px 0 8px; }
+  .loan-history-list { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .loan-history-row { display:grid; grid-template-columns:88px minmax(0,1fr) 110px; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid rgba(37,42,58,.65); font-size:.76rem; }
+  .loan-history-row:last-child { border-bottom:0; }
+  .loan-history-row small { display:block; color:var(--muted); font-size:.67rem; margin-top:2px; }
+  .loan-history-empty { padding:16px; color:var(--muted); font-size:.76rem; text-align:center; }
 
   /* Savings goal */
   .savings-goal-card {
@@ -224,6 +255,13 @@
     .sidebar { display: none; }
     .main { margin-left: 0; padding: 16px 12px 84px; }
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .loan-setup-header, .loan-register-header { flex-direction:column; }
+    .loan-setup-body { padding:16px; }
+    .loan-form-section { padding:14px; }
+    .loan-ledger-summary { grid-template-columns:1fr; }
+    .loan-history-row { grid-template-columns:74px minmax(0,1fr); }
+    .loan-history-row > strong:last-child { grid-column:2; text-align:left !important; }
+    .loan-action-group { min-width:220px; }
     #toast { bottom: 76px; right: 12px; left: 12px; max-width: none; }
 
     #bottom-nav {
@@ -1334,81 +1372,141 @@
 
     <!-- ===== LOANS ===== -->
     <div id="page-loans" class="page">
-      <div class="page-title">Loans</div>
+      <div class="feature-title-row loan-page-head">
+        <div>
+          <div class="page-title">Loan Management</div>
+          <div class="page-description">Track every loan as a proper receivable or payable, with account-linked repayments and a clear audit trail.</div>
+        </div>
+        <button class="btn btn-primary" onclick="document.getElementById('loan-entry-card').scrollIntoView({behavior:'smooth'});setTimeout(()=>document.getElementById('l-person').focus(),350)">＋ New Loan Account</button>
+      </div>
 
       <div class="grid-4 mb24">
-        <div class="stat-card">
-          <div class="stat-label">I Lent Out</div>
+        <div class="stat-card loan-summary-card" style="color:var(--green)">
+          <div class="loan-summary-icon">↗</div>
+          <div class="stat-label">Loan Receivables</div>
           <div class="stat-value green" id="loan-lent">GYD $0</div>
+          <div class="stat-sub">Outstanding money owed to me</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">I Owe Others</div>
+        <div class="stat-card loan-summary-card" style="color:var(--red)">
+          <div class="loan-summary-icon">↙</div>
+          <div class="stat-label">Loan Payables</div>
           <div class="stat-value red" id="loan-owe">GYD $0</div>
+          <div class="stat-sub">Outstanding money I owe</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Net Position</div>
+        <div class="stat-card loan-summary-card" style="color:var(--accent)">
+          <div class="loan-summary-icon">≋</div>
+          <div class="stat-label">Net Loan Position</div>
           <div class="stat-value accent" id="loan-net">GYD $0</div>
+          <div class="stat-sub">Receivables less payables</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Active Loans</div>
+        <div class="stat-card loan-summary-card" style="color:var(--yellow)">
+          <div class="loan-summary-icon">#</div>
+          <div class="stat-label">Open Loan Accounts</div>
           <div class="stat-value yellow" id="loan-count">0</div>
+          <div class="stat-sub">Accounts with a balance due</div>
         </div>
       </div>
 
-      <div class="card mb24">
-        <div class="section-title mb16">Record Loan</div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Direction</label>
-            <select id="l-dir">
-              <option value="lent">💚 I Lent (They owe me)</option>
-              <option value="owe">🔴 I Owe (I borrowed)</option>
-            </select>
+      <div class="card loan-setup-card mb24" id="loan-entry-card">
+        <div class="loan-setup-header">
+          <div>
+            <div class="section-title">Open a New Loan Account</div>
+            <div class="page-description" style="margin-top:5px">Set up the principal, repayment schedule, and opening ledger movement.</div>
           </div>
-          <div class="form-group">
-            <label>Person/Entity</label>
-            <input type="text" id="l-person" placeholder="Name"/>
-          </div>
-          <div class="form-group">
-            <label>Amount (GYD)</label>
-            <input type="number" id="l-amount" placeholder="0.00"/>
-          </div>
-          <div class="form-group">
-            <label>Amount Paid Back (GYD)</label>
-            <input type="number" id="l-paid" placeholder="0.00"/>
-          </div>
-          <div class="form-group">
-            <label>Date</label>
-            <input type="date" id="l-date"/>
-          </div>
-          <div class="form-group">
-            <label>First Payment Due Date</label>
-            <input type="date" id="l-due"/>
-          </div>
-          <div class="form-group">
-            <label>Automatic Monthly Payment (GYD)</label>
-            <input type="number" id="l-installment" placeholder="Amount to deduct each month"/>
-          </div>
-          <div class="form-group">
-            <label>Automatic Bank Payment</label>
-            <select id="l-auto-pay">
-              <option value="yes">Yes — deduct on every due date</option>
-              <option value="no">No — update manually</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Notes</label>
-            <input type="text" id="l-notes" placeholder="Reason / details"/>
-          </div>
+          <span class="badge badge-teal">✓ Ledger linked</span>
         </div>
-        <button class="btn btn-primary" onclick="addLoan()">Add Loan</button>
+        <div class="loan-setup-body">
+          <div class="loan-form-section">
+            <div class="loan-form-section-title"><span class="loan-step">1</span> Account details</div>
+            <div class="form-grid" style="margin-bottom:0">
+              <div class="form-group">
+                <label>Loan Classification</label>
+                <select id="l-dir" onchange="refreshLoanForm()">
+                  <option value="lent">💚 Receivable — I lent money</option>
+                  <option value="owe">🔴 Payable — I borrowed money</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Borrower / Lender</label>
+                <input type="text" id="l-person" placeholder="Person or entity name"/>
+              </div>
+              <div class="form-group">
+                <label>Original Principal (GYD)</label>
+                <input type="number" id="l-amount" min="0" step="0.01" placeholder="0.00"/>
+              </div>
+              <div class="form-group">
+                <label>Loan Start Date</label>
+                <input type="date" id="l-date"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="loan-form-section">
+            <div class="loan-form-section-title"><span class="loan-step">2</span> Repayment terms</div>
+            <div class="form-grid" style="margin-bottom:0">
+              <div class="form-group">
+                <label>First Payment Due Date</label>
+                <input type="date" id="l-due"/>
+              </div>
+              <div class="form-group">
+                <label id="l-installment-label">Expected Installment (GYD)</label>
+                <input type="number" id="l-installment" min="0" step="0.01" placeholder="0.00"/>
+              </div>
+              <div class="form-group" id="l-auto-pay-group">
+                <label>Automatic Bank Repayment</label>
+                <select id="l-auto-pay">
+                  <option value="no">No — record each payment manually</option>
+                  <option value="yes">Yes — deduct monthly from Bank</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Reference / Notes</label>
+                <input type="text" id="l-notes" placeholder="Agreement, purpose, or reference"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="loan-form-section">
+            <div class="loan-form-section-title"><span class="loan-step">3</span> Ledger posting</div>
+            <div class="form-grid" style="margin-bottom:0">
+              <div class="form-group">
+                <label id="l-opening-account-label">Principal Paid From</label>
+                <select id="l-opening-account">
+                  <option value="none">Do not adjust an account</option>
+                  <option value="bank">🏦 Bank Account</option>
+                  <option value="cash">💵 Cash in Hand</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Opening Payment Already Made (GYD)</label>
+                <input type="number" id="l-paid" min="0" step="0.01" value="0" oninput="refreshLoanForm()"/>
+              </div>
+              <div class="form-group" id="l-payment-account-group" style="display:none">
+                <label id="l-payment-account-label">Payment Source</label>
+                <select id="l-payment-account">
+                  <option value="bank">🏦 Bank Account</option>
+                  <option value="cash">💵 Cash in Hand</option>
+                </select>
+              </div>
+              <div class="loan-account-hint" id="l-account-hint">The principal will be posted as money out. Future repayments received will be added to the selected Bank or Cash account.</div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="addLoan()">＋ Create Loan Account</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="section-title mb16">Active Loans</div>
+        <div class="loan-register-header">
+          <div>
+            <div class="section-title">Loan Register</div>
+            <div class="page-description" style="margin-top:5px">Add each repayment separately. The paid total and account balance update automatically.</div>
+          </div>
+          <span class="badge badge-blue">Accrual overview</span>
+        </div>
         <div class="table-wrap">
-          <table>
-            <thead><tr><th>Direction</th><th>Person</th><th>Original</th><th>Paid Back</th><th>Remaining</th><th>Date</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
+          <table class="loan-register-table">
+            <thead><tr><th>Loan Account</th><th>Principal</th><th>Paid / Received</th><th>Outstanding</th><th>Repayment Progress</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="loans-table"></tbody>
           </table>
         </div>
@@ -1687,10 +1785,11 @@
       <div class="modal-body">
         <div id="form-modal-error" class="modal-error"></div>
         <div id="form-modal-notice" class="modal-notice" style="display:none;"></div>
+        <div id="form-modal-content" style="display:none;"></div>
         <div id="form-modal-fields" class="modal-form-grid"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost" type="button" onclick="closeFormModal()">Cancel</button>
+        <button class="btn btn-ghost" type="button" id="form-modal-cancel" onclick="closeFormModal()">Cancel</button>
         <button class="btn btn-primary btn-modal-save" type="submit" id="form-modal-submit">Save Changes</button>
       </div>
     </form>
@@ -1795,7 +1894,7 @@ const fmt = n => CUR + Number(n||0).toLocaleString('en-US', {minimumFractionDigi
 const today = () => new Date().toISOString().slice(0,10);
 
 // State
-let bankData = [], incomeData = [], expenseData = [], loanData = [], savingsData = [], bizData = [], salesData = [], cashData = [];
+let bankData = [], incomeData = [], expenseData = [], loanData = [], loanPaymentData = [], savingsData = [], bizData = [], salesData = [], cashData = [];
 let goalContributionsData = [], budgetData = [], reminderData = [], activityData = [];
 let lastUndoActivityId = null;
 let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -1816,7 +1915,7 @@ function userPath(col) {
 
 function clearAllData() {
   bankData = []; incomeData = []; expenseData = []; loanData = [];
-  savingsData = []; bizData = []; salesData = []; cashData = [];
+  loanPaymentData = []; savingsData = []; bizData = []; salesData = []; cashData = [];
   goalContributionsData = []; budgetData = []; reminderData = []; activityData = [];
   lastUndoActivityId = null;
 }
@@ -1891,7 +1990,7 @@ function toast(msg, type='success', action=null) {
 
 const COLLECTION_LABELS = {
   bankTransactions:'Bank', cashTransactions:'Cash', income:'Income', expenses:'Expenses', loans:'Loans',
-  savings:'Savings', goalContributions:'Savings Contributions', business:'Business', sales:'Sales',
+  loanPayments:'Loan Payments', savings:'Savings', goalContributions:'Savings Contributions', business:'Business', sales:'Sales',
   momTransactions:"Mom's Money", budgets:'Budgets', reminders:'Reminders'
 };
 const MONEY_KEYS = new Set(['amount','paidBack','installment','target','saved','monthly','limit','totalSell','totalCost','totalProfit','depositToBank']);
@@ -1952,7 +2051,7 @@ async function remove(col, id) {
   } catch(e) { toast('Error deleting: ' + e.message, 'error'); }
 }
 async function update(col, id, data) {
-  if (!currentUser) { toast('Not logged in', 'error'); return; }
+  if (!currentUser) { toast('Not logged in', 'error'); return false; }
   try {
     const targetRef = fs.ref(db, userPath(col) + '/' + id);
     const snap = await fs.get(targetRef);
@@ -1960,7 +2059,8 @@ async function update(col, id, data) {
     await fs.update(targetRef, data);
     const after = {...before, ...cloneSafe(data), updatedAt:Date.now()};
     await logActivity('edit', col, id, before, after);
-  } catch(e) { toast('Error updating: ' + e.message, 'error'); }
+    return true;
+  } catch(e) { toast('Error updating: ' + e.message, 'error'); return false; }
 }
 async function loadCol(col) {
   if (!currentUser) return [];
@@ -1974,9 +2074,9 @@ async function loadCol(col) {
 // ---- LOAD ALL ----
 async function loadAll() {
   if (!currentUser) return;
-  [bankData, incomeData, expenseData, loanData, savingsData, bizData, salesData, cashData, momTxnData] = await Promise.all([
+  [bankData, incomeData, expenseData, loanData, loanPaymentData, savingsData, bizData, salesData, cashData, momTxnData] = await Promise.all([
     loadCol('bankTransactions'), loadCol('income'), loadCol('expenses'),
-    loadCol('loans'), loadCol('savings'), loadCol('business'), loadCol('sales'),
+    loadCol('loans'), loadCol('loanPayments'), loadCol('savings'), loadCol('business'), loadCol('sales'),
     loadCol('cashTransactions'), loadCol('momTransactions')
   ]);
   [goalContributionsData, budgetData, reminderData, activityData] = await Promise.all([
@@ -2737,59 +2837,142 @@ function renderExpenses() {
 }
 
 
-// Automatically pay loans you owe from the bank on each monthly due date.
-// Each successful payment advances the due date by one month and continues until the balance is cleared.
+// ======= LOAN ACCOUNTING =======
+function loanPaymentsFor(loanId) {
+  return loanPaymentData.filter(x => x.loanId === loanId).sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+}
+
+function loanPaymentHistoryTotal(loanId) {
+  return loanPaymentsFor(loanId).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+}
+
+function loanOpeningAccount(loan) {
+  return loan.openingAccount || (loan.openingBankTxnId ? 'bank' : loan.openingCashTxnId ? 'cash' : 'none');
+}
+
+function paymentAccountLabel(account) {
+  return account === 'cash' ? 'Cash in Hand' : 'Bank Account';
+}
+
+async function syncLoanOpeningLedger(loanId, previousLoan, desired) {
+  let bankTxnId = previousLoan?.openingBankTxnId || null;
+  let cashTxnId = previousLoan?.openingCashTxnId || null;
+  const account = desired.account || 'none';
+  const isBorrowed = desired.direction === 'owe';
+  const desc = isBorrowed ? `Loan proceeds received — ${desired.person}` : `Loan principal disbursed — ${desired.person}`;
+
+  if (account !== 'bank' && bankTxnId) {
+    await deleteLinkedBankTxn(bankTxnId); bankTxnId = null;
+  }
+  if (account !== 'cash' && cashTxnId) {
+    await remove('cashTransactions', cashTxnId); cashData = cashData.filter(x => x.id !== cashTxnId); cashTxnId = null;
+  }
+
+  if (account === 'bank') {
+    const entry = {type:isBorrowed?'deposit':'withdrawal', amount:desired.amount, desc, category:'Loan Principal', date:desired.date, auto:true, linkType:'loanOpening', linkId:loanId, loanId};
+    if (bankTxnId) {
+      const ok = await update('bankTransactions', bankTxnId, entry);
+      if (ok) bankData = bankData.map(x => x.id === bankTxnId ? {...x, ...entry} : x);
+    } else {
+      bankTxnId = await save('bankTransactions', entry);
+      if (bankTxnId) bankData.push({id:bankTxnId, ...entry});
+    }
+  } else if (account === 'cash') {
+    const entry = {type:isBorrowed?'in':'out', amount:desired.amount, desc, date:desired.date, notes:'Loan principal', auto:true, linkType:'loanOpening', linkId:loanId, loanId};
+    if (cashTxnId) {
+      const ok = await update('cashTransactions', cashTxnId, entry);
+      if (ok) cashData = cashData.map(x => x.id === cashTxnId ? {...x, ...entry} : x);
+    } else {
+      cashTxnId = await save('cashTransactions', entry);
+      if (cashTxnId) cashData.push({id:cashTxnId, ...entry});
+    }
+  }
+  return {openingAccount:account, openingBankTxnId:bankTxnId, openingCashTxnId:cashTxnId};
+}
+
+async function postLoanPayment(loan, {amount, account, date, reference='', notes='', method='manual', autoLoanKey='', silent=false}) {
+  amount = Number(amount || 0);
+  const outstanding = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+  if (!amount || amount <= 0 || amount > outstanding) return false;
+
+  const isPaymentOut = loan.direction === 'owe';
+  const movementLabel = isPaymentOut ? 'Loan repayment paid' : 'Loan repayment received';
+  const paymentEntry = {
+    loanId:loan.id, person:loan.person, direction:loan.direction, amount, account, date,
+    reference, notes, method, autoLoanKey, movement:isPaymentOut?'out':'in'
+  };
+  const paymentId = await save('loanPayments', paymentEntry);
+  if (!paymentId) return false;
+
+  let bankTxnId = null, cashTxnId = null;
+  const desc = `${movementLabel} — ${loan.person}${reference ? ' · ' + reference : ''}`;
+  if (account === 'bank') {
+    const bankEntry = {type:isPaymentOut?'withdrawal':'deposit', amount, desc, category:'Loan Payment', date, auto:true, linkType:'loanPayment', linkId:paymentId, loanId:loan.id, autoLoanKey};
+    bankTxnId = await save('bankTransactions', bankEntry);
+    if (bankTxnId) bankData.push({id:bankTxnId, ...bankEntry});
+  } else {
+    const cashEntry = {type:isPaymentOut?'out':'in', amount, desc, date, notes:notes||'Loan payment', auto:true, linkType:'loanPayment', linkId:paymentId, loanId:loan.id, autoLoanKey};
+    cashTxnId = await save('cashTransactions', cashEntry);
+    if (cashTxnId) cashData.push({id:cashTxnId, ...cashEntry});
+  }
+
+  if (!bankTxnId && !cashTxnId) {
+    await remove('loanPayments', paymentId);
+    return false;
+  }
+
+  const linkedOk = await update('loanPayments', paymentId, {bankTxnId, cashTxnId});
+  const newPaid = Number(loan.paidBack || 0) + amount;
+  const paidOff = newPaid >= Number(loan.amount || 0);
+  const loanChanges = {paidBack:newPaid, ...(paidOff ? {autoPay:false, dueDate:''} : {})};
+  const loanOk = linkedOk && await update('loans', loan.id, loanChanges);
+  if (!loanOk) {
+    if (bankTxnId) await deleteLinkedBankTxn(bankTxnId);
+    if (cashTxnId) { await remove('cashTransactions', cashTxnId); cashData = cashData.filter(x => x.id !== cashTxnId); }
+    await remove('loanPayments', paymentId);
+    return false;
+  }
+
+  const storedPayment = {id:paymentId, ...paymentEntry, bankTxnId, cashTxnId};
+  loanPaymentData.push(storedPayment);
+  loan.paidBack = newPaid;
+  if (paidOff) { loan.autoPay = false; loan.dueDate = ''; }
+  loanData = loanData.map(x => x.id === loan.id ? {...x, ...loanChanges} : x);
+  if (!silent) {
+    renderLoans(); renderBank(); renderCash(); renderDashboard();
+    toast(`${fmt(amount)} added. Total paid is now ${fmt(newPaid)} ✓`);
+  }
+  return true;
+}
+
+// Automatically pay loans you owe from the Bank on each monthly due date.
 async function processAutomaticLoanPayments() {
   const todayStr = today();
   let changed = false;
-
   for (const loan of loanData) {
     if (loan.direction !== 'owe' || !loan.autoPay || !loan.dueDate) continue;
-
     let remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
     let nextDue = loan.dueDate;
     const installment = Math.max(0, Number(loan.installment || 0));
     if (remaining <= 0 || installment <= 0) continue;
 
-    // Catch up every due date that has arrived, including missed months.
     while (remaining > 0 && nextDue <= todayStr) {
       const payment = Math.min(installment, remaining);
       const uniqueKey = `loan-${loan.id}-${nextDue}`;
-      const alreadyPosted = bankData.some(x => x.autoLoanKey === uniqueKey);
-
+      const alreadyPosted = bankData.some(x => x.autoLoanKey === uniqueKey) || loanPaymentData.some(x => x.autoLoanKey === uniqueKey);
       if (!alreadyPosted) {
-        const bankEntry = {
-          type: 'withdrawal',
-          amount: payment,
-          desc: `Automatic loan payment — ${loan.person}`,
-          category: 'Loan Payment',
-          date: nextDue,
-          auto: true,
-          autoLoanKey: uniqueKey,
-          loanId: loan.id
-        };
-        const bankId = await save('bankTransactions', bankEntry);
-        if (!bankId) break;
-        bankData.push({id: bankId, ...bankEntry});
-
-        loan.paidBack = Number(loan.paidBack || 0) + payment;
-        remaining = Math.max(0, Number(loan.amount || 0) - loan.paidBack);
+        const posted = await postLoanPayment(loan, {amount:payment, account:'bank', date:nextDue, method:'automatic', autoLoanKey:uniqueKey, notes:'Scheduled monthly repayment', silent:true});
+        if (!posted) break;
+        remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
         changed = true;
       }
-
       nextDue = addMonthsSafe(nextDue, 1);
       loan.dueDate = remaining > 0 ? nextDue : '';
       loan.autoPay = remaining > 0;
-      await update('loans', loan.id, {
-        paidBack: Number(loan.paidBack || 0),
-        dueDate: loan.dueDate,
-        autoPay: loan.autoPay,
-        lastAutoPaymentDate: alreadyPosted ? (loan.lastAutoPaymentDate || '') : addMonthsSafe(nextDue, -1)
-      });
+      await update('loans', loan.id, {paidBack:Number(loan.paidBack||0), dueDate:loan.dueDate, autoPay:loan.autoPay, lastAutoPaymentDate:alreadyPosted?(loan.lastAutoPaymentDate||''):addMonthsSafe(nextDue,-1)});
     }
   }
-
-  if (changed) toast('Automatic loan payment deducted from Bank ✓');
+  if (changed) toast('Scheduled loan repayment deducted from Bank ✓');
 }
 
 function addMonthsSafe(dateStr, months) {
@@ -2800,85 +2983,156 @@ function addMonthsSafe(dateStr, months) {
   return `${target.getUTCFullYear()}-${String(target.getUTCMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
 }
 
-// ======= LOANS =======
+window.refreshLoanForm = function() {
+  const direction = document.getElementById('l-dir')?.value || 'lent';
+  const initialPaid = Number(document.getElementById('l-paid')?.value || 0);
+  const isBorrowed = direction === 'owe';
+  const openingLabel = document.getElementById('l-opening-account-label');
+  const paymentLabel = document.getElementById('l-payment-account-label');
+  const installmentLabel = document.getElementById('l-installment-label');
+  const openingSelect = document.getElementById('l-opening-account');
+  if (openingLabel) openingLabel.textContent = isBorrowed ? 'Borrowed Funds Received Into' : 'Principal Paid From';
+  if (paymentLabel) paymentLabel.textContent = isBorrowed ? 'Opening Payment Paid From' : 'Opening Payment Received Into';
+  if (installmentLabel) installmentLabel.textContent = isBorrowed ? 'Monthly Repayment (GYD)' : 'Expected Installment (GYD)';
+  document.getElementById('l-auto-pay-group').style.display = isBorrowed ? '' : 'none';
+  document.getElementById('l-payment-account-group').style.display = initialPaid > 0 ? '' : 'none';
+  if (!isBorrowed) document.getElementById('l-auto-pay').value = 'no';
+  if (openingSelect) {
+    openingSelect.options[1].textContent = isBorrowed ? '🏦 Bank Account — add principal' : '🏦 Bank Account — subtract principal';
+    openingSelect.options[2].textContent = isBorrowed ? '💵 Cash in Hand — add principal' : '💵 Cash in Hand — subtract principal';
+  }
+  document.getElementById('l-account-hint').textContent = isBorrowed
+    ? 'Borrowed funds increase the selected account. Every repayment you record will subtract from Bank or Cash in Hand.'
+    : 'The principal you lend subtracts from the selected account. Repayments received are added back to Bank or Cash in Hand.';
+};
+
 window.addLoan = async function() {
-  const dir = document.getElementById('l-dir').value;
+  const direction = document.getElementById('l-dir').value;
   const person = document.getElementById('l-person').value.trim();
-  const amount = parseFloat(document.getElementById('l-amount').value);
-  const paid = parseFloat(document.getElementById('l-paid').value||0);
+  const amount = Number(document.getElementById('l-amount').value || 0);
+  const initialPaid = Number(document.getElementById('l-paid').value || 0);
   const date = document.getElementById('l-date').value;
-  const due = document.getElementById('l-due').value;
-  const installment = parseFloat(document.getElementById('l-installment').value || 0);
-  const autoPay = document.getElementById('l-auto-pay').value === 'yes';
-  const notes = document.getElementById('l-notes').value;
-  if (!person || !amount || !date) { toast('Fill person, amount, date', 'error'); return; }
-  if (dir === 'owe' && autoPay && (!due || !installment)) { toast('Enter the first due date and monthly payment amount', 'error'); return; }
-  const entry = {direction: dir, person, amount, paidBack: paid, date, dueDate: due, installment, autoPay: dir === 'owe' ? autoPay : false, notes};
+  const dueDate = document.getElementById('l-due').value;
+  const installment = Number(document.getElementById('l-installment').value || 0);
+  const autoPay = direction === 'owe' && document.getElementById('l-auto-pay').value === 'yes';
+  const notes = document.getElementById('l-notes').value.trim();
+  const openingAccount = document.getElementById('l-opening-account').value;
+  const paymentAccount = document.getElementById('l-payment-account').value;
+  if (!person || amount <= 0 || !date) { toast('Enter the person, principal amount, and loan date', 'error'); return; }
+  if (initialPaid > amount) { toast('Opening payment cannot exceed the original principal', 'error'); return; }
+  if (autoPay && (!dueDate || installment <= 0)) { toast('Automatic repayment requires a due date and monthly amount', 'error'); return; }
+
+  const entry = {direction, person, amount, paidBack:0, date, dueDate, installment, autoPay, notes, openingAccount:'none', openingBankTxnId:null, openingCashTxnId:null};
   const id = await save('loans', entry);
-  loanData.push({id, ...entry});
-  renderLoans(); renderDashboard();
+  if (!id) return;
+  const openingLinks = await syncLoanOpeningLedger(id, entry, {direction, person, amount, date, account:openingAccount});
+  await update('loans', id, openingLinks);
+  const loan = {id, ...entry, ...openingLinks};
+  loanData.push(loan);
+  let initialPaymentPosted = true;
+  if (initialPaid > 0) {
+    initialPaymentPosted = await postLoanPayment(loan, {amount:initialPaid, account:paymentAccount, date, reference:'Opening payment', notes, method:'opening', silent:true});
+  }
+
   document.getElementById('l-person').value = '';
   document.getElementById('l-amount').value = '';
-  document.getElementById('l-paid').value = '';
+  document.getElementById('l-paid').value = '0';
+  document.getElementById('l-due').value = '';
   document.getElementById('l-installment').value = '';
+  document.getElementById('l-auto-pay').value = 'no';
   document.getElementById('l-notes').value = '';
-  toast('Loan recorded ✓');
+  document.getElementById('l-opening-account').value = 'none';
+  refreshLoanForm(); renderLoans(); renderBank(); renderCash(); renderDashboard();
+  toast(initialPaid > 0 && initialPaymentPosted ? `Loan created with ${fmt(initialPaid)} opening payment ✓` : initialPaid > 0 ? 'Loan created, but the opening payment could not be posted' : 'Loan account created ✓', initialPaid > 0 && !initialPaymentPosted ? 'error' : 'success');
 };
+
 window.deleteLoan = async function(id) {
-  if (!(await confirmAction({title:'Delete loan?', message:'The loan record and repayment progress will be removed and can be restored from Activity History.'}))) return;
+  const loan = loanData.find(x => x.id === id); if (!loan) return;
+  if (!(await confirmAction({title:'Delete loan account?', message:'This removes the loan, its repayment entries, and every linked Bank or Cash movement. Activity History will preserve the audit trail.'}))) return;
+  const payments = loanPaymentsFor(id);
+  for (const payment of payments) {
+    if (payment.bankTxnId) await deleteLinkedBankTxn(payment.bankTxnId);
+    if (payment.cashTxnId) { await remove('cashTransactions', payment.cashTxnId); cashData = cashData.filter(x => x.id !== payment.cashTxnId); }
+    await remove('loanPayments', payment.id);
+  }
+  if (loan.openingBankTxnId) await deleteLinkedBankTxn(loan.openingBankTxnId);
+  if (loan.openingCashTxnId) { await remove('cashTransactions', loan.openingCashTxnId); cashData = cashData.filter(x => x.id !== loan.openingCashTxnId); }
   await remove('loans', id);
+  loanPaymentData = loanPaymentData.filter(x => x.loanId !== id);
   loanData = loanData.filter(x => x.id !== id);
-  renderLoans(); renderDashboard();
-  toast('Deleted');
+  renderLoans(); renderBank(); renderCash(); renderDashboard();
+  toast('Loan account and linked entries deleted');
 };
+
+function loanStatementHtml(loan) {
+  const payments = loanPaymentsFor(loan.id);
+  const recordedTotal = loanPaymentHistoryTotal(loan.id);
+  const legacyTotal = Math.max(0, Number(loan.paidBack || 0) - recordedTotal);
+  const remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+  const rows = [];
+  payments.forEach(payment => rows.push(`<div class="loan-history-row"><div>${escapeHtml(payment.date||'—')}</div><div><strong>${escapeHtml(payment.method==='automatic'?'Scheduled payment':payment.reference||'Payment')}</strong><small>${escapeHtml(paymentAccountLabel(payment.account))}${payment.notes?' · '+escapeHtml(payment.notes):''}</small></div><strong style="text-align:right;color:var(--green)">${fmt(payment.amount)}</strong></div>`));
+  if (legacyTotal > 0) rows.push(`<div class="loan-history-row"><div>Prior</div><div><strong>Opening balance carried forward</strong><small>Recorded before itemized payment history</small></div><strong style="text-align:right;color:var(--green)">${fmt(legacyTotal)}</strong></div>`);
+  return `<div class="loan-ledger-summary"><div class="loan-ledger-metric"><span>Original principal</span><strong>${fmt(loan.amount)}</strong></div><div class="loan-ledger-metric"><span>${loan.direction==='owe'?'Total paid':'Total received'}</span><strong style="color:var(--green)">${fmt(loan.paidBack||0)}</strong></div><div class="loan-ledger-metric"><span>Outstanding balance</span><strong style="color:${remaining>0?'var(--yellow)':'var(--green)'}">${fmt(remaining)}</strong></div></div><div class="loan-history-title">Payment ledger</div><div class="loan-history-list">${rows.join('')||'<div class="loan-history-empty">No payments have been recorded yet.</div>'}</div>`;
+}
+
 window.updateLoanPayment = function(id) {
-  const r = loanData.find(x => x.id === id); if (!r) return;
+  const loan = loanData.find(x => x.id === id); if (!loan) return;
+  const outstanding = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+  if (outstanding <= 0) { toast('This loan is already fully settled', 'error'); return; }
   openFormModal({
-    icon: '💳', title: 'Update Loan Payment',
-    subtitle: `Record the total amount paid back to date for ${r.person}.`,
-    submitLabel: 'Update Payment',
-    fields: [
-      {name:'paidBack', label:'Amount Paid Back (GYD)', type:'number', min:0, step:'0.01', required:true, value:r.paidBack||0, wide:true, helper:`Original loan: ${fmt(r.amount)} · Remaining: ${fmt(Math.max(0,r.amount-(r.paidBack||0)))}`}
+    icon:'💳', title:loan.direction==='owe'?'Add Loan Repayment':'Record Payment Received',
+    subtitle:`Add a new payment for ${loan.person}. The existing total will not be replaced.`,
+    notice:`Current paid total: ${fmt(loan.paidBack||0)}. If you add ${fmt(5000)}, the new total will be ${fmt(Number(loan.paidBack||0)+5000)}.`,
+    contentHtml:loanStatementHtml(loan), submitLabel:'Post Payment',
+    fields:[
+      {name:'amount',label:'New Payment Amount (GYD)',type:'number',required:true,min:0.01,max:outstanding,step:'0.01',value:'',helper:`Maximum payment: ${fmt(outstanding)}`},
+      {name:'account',label:loan.direction==='owe'?'Subtract Payment From':'Add Payment Into',type:'select',required:true,value:'bank',options:[{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}]},
+      {name:'date',label:'Payment Date',type:'date',required:true,value:today()},
+      {name:'reference',label:'Reference / Receipt No.',type:'text',value:'',placeholder:'Optional reference'},
+      {name:'notes',label:'Payment Notes',type:'textarea',value:'',wide:true}
     ],
-    onSubmit: async values => {
-      const newPaid = Number(values.paidBack);
-      if (newPaid > Number(r.amount||0)) { showModalError('Paid back amount cannot exceed the original loan amount.'); return false; }
-      const paidOff = newPaid >= Number(r.amount||0);
-      const paymentChanges = {paidBack:newPaid, ...(paidOff ? {autoPay:false,dueDate:''} : {})};
-      await update('loans', id, paymentChanges);
-      loanData = loanData.map(x => x.id===id ? {...x, ...paymentChanges} : x);
-      renderLoans(); renderDashboard(); toast('Payment updated ✓');
+    onSubmit:async values => {
+      if (Number(values.amount) > outstanding) { showModalError(`Payment cannot exceed the outstanding balance of ${fmt(outstanding)}.`); return false; }
+      return await postLoanPayment(loan, {amount:values.amount, account:values.account, date:values.date, reference:values.reference, notes:values.notes, method:'manual'});
     }
   });
 };
+
+window.viewLoanStatement = function(id) {
+  const loan = loanData.find(x => x.id === id); if (!loan) return;
+  openFormModal({icon:'📒', title:'Loan Statement', subtitle:`${loan.direction==='owe'?'Payable to':'Receivable from'} ${loan.person}`, readOnly:true, contentHtml:loanStatementHtml(loan), fields:[]});
+};
+
 function renderLoans() {
-  const active = loanData.filter(x => (x.amount - (x.paidBack||0)) > 0);
-  const lent = active.filter(x=>x.direction==='lent').reduce((s,x)=>s+(x.amount-(x.paidBack||0)),0);
-  const owe = active.filter(x=>x.direction==='owe').reduce((s,x)=>s+(x.amount-(x.paidBack||0)),0);
+  const active = loanData.filter(x => Number(x.amount||0) - Number(x.paidBack||0) > 0);
+  const lent = active.filter(x=>x.direction==='lent').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
+  const owe = active.filter(x=>x.direction==='owe').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
   document.getElementById('loan-lent').textContent = fmt(lent);
   document.getElementById('loan-owe').textContent = fmt(owe);
   document.getElementById('loan-net').textContent = fmt(lent - owe);
   document.getElementById('loan-count').textContent = active.length;
-  const sorted = [...loanData].sort((a,b)=>a.date<b.date?1:-1);
-  document.getElementById('loans-table').innerHTML = sorted.map(r => {
-    const remaining = r.amount - (r.paidBack||0);
+  const sorted = [...loanData].sort((a,b)=>(a.amount-a.paidBack<=0)-(b.amount-b.paidBack<=0)||(b.date||'').localeCompare(a.date||''));
+  document.getElementById('loans-table').innerHTML = sorted.map(loan => {
+    const remaining = Math.max(0, Number(loan.amount||0) - Number(loan.paidBack||0));
     const done = remaining <= 0;
+    const percent = Number(loan.amount||0) > 0 ? Math.min(100, Number(loan.paidBack||0) / Number(loan.amount||0) * 100) : 0;
+    const opening = loanOpeningAccount(loan);
+    const itemizedPayments = loanPaymentsFor(loan.id);
+    const paymentEntryCount = itemizedPayments.length + (Number(loan.paidBack||0) > itemizedPayments.reduce((sum,p)=>sum+Number(p.amount||0),0) ? 1 : 0);
     return `<tr>
-      <td><span class="badge ${r.direction==='lent'?'badge-green':'badge-red'}">${r.direction==='lent'?'💚 Lent':'🔴 Owe'}</span></td>
-      <td style="font-weight:600">${r.person}</td>
-      <td>${fmt(r.amount)}</td>
-      <td style="color:var(--green)">${fmt(r.paidBack||0)}</td>
-      <td style="font-weight:700;color:${done?'var(--green)':'var(--yellow)'}">${fmt(remaining)}</td>
-      <td>${r.date}</td>
-      <td style="color:var(--muted)">${r.dueDate||'—'}${r.autoPay && !done ? `<br><span style="font-size:0.7rem;color:var(--accent2)">Auto: ${fmt(r.installment||0)}/month from Bank</span>` : ''}</td>
-      <td><span class="badge ${done?'badge-green':'badge-yellow'}">${done?'✅ Paid Out':(r.autoPay?'🔁 Auto-paying':'⏳ Open')}</span></td>
-      <td style="display:flex;gap:4px">
-        <button class="btn btn-ghost btn-xs" onclick="editLoan('${r.id}')">✏️ Edit</button><button class="btn btn-ghost btn-xs" onclick="updateLoanPayment('${r.id}')">Payment</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteLoan('${r.id}')">Del</button>
-      </td>
+      <td><div class="loan-account-name">${escapeHtml(loan.person||'Unnamed')}</div><div class="loan-account-meta"><span class="badge ${loan.direction==='lent'?'badge-green':'badge-red'}">${loan.direction==='lent'?'Receivable':'Payable'}</span> · Started ${escapeHtml(loan.date||'—')}${opening!=='none'?' · '+escapeHtml(paymentAccountLabel(opening)):' · No opening post'}</div></td>
+      <td style="font-weight:650">${fmt(loan.amount)}</td>
+      <td style="color:var(--green);font-weight:650">${fmt(loan.paidBack||0)}</td>
+      <td style="font-weight:750;color:${done?'var(--green)':'var(--yellow)'}">${fmt(remaining)}</td>
+      <td><div class="loan-progress-inline"><div class="loan-progress-meta"><span>${percent.toFixed(0)}% settled</span><span>${paymentEntryCount} entr${paymentEntryCount===1?'y':'ies'}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${percent}%;background:${done?'var(--green)':'var(--accent)'}"></div></div></div></td>
+      <td style="color:var(--muted)">${escapeHtml(loan.dueDate||'—')}${loan.autoPay&&!done?`<br><span style="font-size:.68rem;color:var(--accent2)">${fmt(loan.installment||0)} monthly from Bank</span>`:''}</td>
+      <td><span class="badge ${done?'badge-green':loan.autoPay?'badge-teal':'badge-yellow'}">${done?'✓ Settled':loan.autoPay?'↻ Auto-pay':'Open'}</span></td>
+      <td><div class="loan-action-group"><button class="btn btn-ghost btn-xs" onclick="editLoan('${loan.id}')">✏️ Edit</button>${done?'':`<button class="btn btn-xs loan-action-primary" onclick="updateLoanPayment('${loan.id}')">＋ Payment</button>`}<button class="btn btn-ghost btn-xs" onclick="viewLoanStatement('${loan.id}')">📒 Ledger</button><button class="btn btn-danger btn-xs" onclick="deleteLoan('${loan.id}')">Del</button></div></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">🤝</div><div class="empty-text">No loans recorded</div></td></tr>';
+  }).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">📒</div><div class="empty-text">No loan accounts yet</div></td></tr>';
 }
+
+refreshLoanForm();
 
 // ======= SAVINGS =======
 window.addSavings = async function() {
@@ -3086,11 +3340,11 @@ function renderCash() {
   document.getElementById('cash-table').innerHTML = sorted.map(r => `
     <tr>
       <td>${r.date}</td>
-      <td>${r.desc||'—'}</td>
+      <td>${r.desc||'—'}${r.auto ? ' <span class="badge badge-teal" title="Created automatically from '+(r.linkType||'an entry')+'">🔗 Linked</span>' : ''}</td>
       <td style="color:var(--green)">${r.type==='in'  ? fmt(r.amount) : ''}</td>
       <td style="color:var(--red)">${r.type==='out' ? fmt(r.amount) : ''}</td>
       <td style="font-weight:600;color:${(balMap[r.id]||0)>=0?'var(--green)':'var(--red)'}">${fmt(balMap[r.id])}</td>
-      <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editCash('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteCash('${r.id}')">Del</button></td>
+      <td style="display:flex;gap:5px;">${r.auto?'<span style="color:var(--muted);font-size:.72rem;">managed from source</span>':`<button class="btn btn-ghost btn-xs" onclick="editCash('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteCash('${r.id}')">Del</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="empty"><div class="empty-icon">💵</div><div class="empty-text">No cash entries yet</div></td></tr>';
   paginateTable('cash-table','cash');
 }
@@ -3944,13 +4198,20 @@ function openFormModal(config) {
   const fieldsEl = document.getElementById('form-modal-fields');
   const errorEl = document.getElementById('form-modal-error');
   const noticeEl = document.getElementById('form-modal-notice');
+  const contentEl = document.getElementById('form-modal-content');
+  const submitEl = document.getElementById('form-modal-submit');
+  const cancelEl = document.getElementById('form-modal-cancel');
   document.getElementById('form-modal-icon').textContent = config.icon || '✏️';
   document.getElementById('form-modal-title').textContent = config.title || 'Edit Record';
   document.getElementById('form-modal-subtitle').textContent = config.subtitle || 'Update the details below.';
-  document.getElementById('form-modal-submit').textContent = config.submitLabel || 'Save Changes';
+  submitEl.textContent = config.submitLabel || 'Save Changes';
+  submitEl.style.display = config.readOnly ? 'none' : '';
+  cancelEl.textContent = config.readOnly ? 'Close' : 'Cancel';
   errorEl.textContent = ''; errorEl.classList.remove('show');
   noticeEl.style.display = config.notice ? 'block' : 'none';
   noticeEl.textContent = config.notice || '';
+  contentEl.style.display = config.contentHtml ? 'block' : 'none';
+  contentEl.innerHTML = config.contentHtml || '';
   fieldsEl.innerHTML = '';
   activeModalFields = config.fields || [];
   activeModalSubmit = config.onSubmit;
@@ -4048,6 +4309,7 @@ window.submitFormModal = async function(event) {
     if (field.type === 'number' && values[field.name] !== '') {
       if (!Number.isFinite(values[field.name])) { showModalError(`Enter a valid ${field.label.toLowerCase()}.`); input.focus(); return; }
       if (field.min !== undefined && values[field.name] < Number(field.min)) { showModalError(`${field.label} must be at least ${field.min}.`); input.focus(); return; }
+      if (field.max !== undefined && values[field.name] > Number(field.max)) { showModalError(`${field.label} cannot exceed ${fmt(field.max)}.`); input.focus(); return; }
     }
   }
   submit.disabled = true; const original = submit.textContent; submit.textContent = 'Saving…';
@@ -4063,6 +4325,10 @@ window.submitFormModal = async function(event) {
 
 window.closeFormModal = function() {
   document.getElementById('form-modal-overlay').classList.remove('open');
+  document.getElementById('form-modal-content').innerHTML = '';
+  document.getElementById('form-modal-content').style.display = 'none';
+  document.getElementById('form-modal-submit').style.display = '';
+  document.getElementById('form-modal-cancel').textContent = 'Cancel';
   activeModalSubmit = null; activeModalFields = [];
   if (!document.getElementById('confirm-modal-overlay').classList.contains('open') && !document.getElementById('sale-modal-overlay').classList.contains('open')) document.body.classList.remove('modal-open');
 };
@@ -4095,7 +4361,7 @@ document.addEventListener('keydown', event => {
   else if (document.getElementById('sale-modal-overlay').classList.contains('open')) closeSaleModal();
 });
 
-const bankCategories = ['Salary/Pay','Car Installment','Insurance','Rent','Groceries','Food','Internet','Pets','Mother','Savings Transfer','Business','Loan Payment','Transfer','Other'];
+const bankCategories = ['Salary/Pay','Car Installment','Insurance','Rent','Groceries','Food','Internet','Pets','Mother','Savings Transfer','Business','Loan Principal','Loan Payment','Transfer','Other'];
 const expenseCategories = ['Food','Groceries','Rent','Car Installment','Car Insurance','Internet','Pets','Mother','Medical','Utilities','Clothing','Entertainment','Travel','Other'];
 const businessCategories = ['Sales','Services','Inventory','Supplies','Marketing','Transport','Utilities','Labour','Other'];
 const recurringOptions = [
@@ -4232,24 +4498,30 @@ window.editMomTxn = function(id) {
 
 window.editLoan = function(id) {
   const r=loanData.find(x=>x.id===id); if(!r) return;
-  openFormModal({ icon:'🤝', title:'Edit Loan', subtitle:'Update the loan terms, repayment progress, and automation.', fields:[
-    {name:'direction',label:'Direction',type:'select',required:true,value:r.direction,options:[{value:'lent',label:'💚 I Lent (They owe me)'},{value:'owe',label:'🔴 I Owe (I borrowed)'}]},
+  const outstanding=Math.max(0,Number(r.amount||0)-Number(r.paidBack||0));
+  openFormModal({ icon:'🧾', title:'Edit Loan Account', subtitle:'Update the loan agreement and ledger setup.',
+    notice:`Paid to date: ${fmt(r.paidBack||0)} · Outstanding: ${fmt(outstanding)}. Repayments are protected and can only be added with the Payment button.`,
+    fields:[
+    {name:'direction',label:'Loan Classification',type:'select',required:true,value:r.direction,options:[{value:'lent',label:'💚 Receivable — I lent money'},{value:'owe',label:'🔴 Payable — I borrowed money'}]},
     {name:'person',label:'Person or Entity',type:'text',required:true,value:r.person||''},
     {name:'amount',label:'Original Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount},
-    {name:'paidBack',label:'Amount Paid Back (GYD)',type:'number',required:true,min:0,step:'0.01',value:r.paidBack||0},
+    {name:'openingAccount',label:'Opening Ledger Account',type:'select',required:true,value:loanOpeningAccount(r),options:[{value:'none',label:'Do not adjust an account'},{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}]},
     {name:'date',label:'Loan Date',type:'date',required:true,value:r.date},
     {name:'dueDate',label:'Next Due Date',type:'date',value:r.dueDate||''},
-    {name:'installment',label:'Monthly Installment (GYD)',type:'number',min:0,step:'0.01',value:r.installment||0,visible:v=>v.direction==='owe'},
+    {name:'installment',label:'Expected Installment (GYD)',type:'number',min:0,step:'0.01',value:r.installment||0},
     {name:'autoPay',label:'Automatic Bank Payment',type:'select',required:true,value:r.autoPay?'yes':'no',options:[{value:'yes',label:'Yes — deduct every due date'},{value:'no',label:'No — update manually'}],visible:v=>v.direction==='owe'},
     {name:'notes',label:'Notes',type:'textarea',value:r.notes||'',wide:true}
   ], onSubmit: async v => {
-    if(Number(v.paidBack)>Number(v.amount)){showModalError('Amount paid back cannot exceed the original loan amount.');return false;}
-    const fullyPaid=Number(v.paidBack)>=Number(v.amount);
+    if(Number(r.paidBack||0)>Number(v.amount)){showModalError(`Original amount cannot be lower than the ${fmt(r.paidBack||0)} already paid.`);return false;}
+    if(v.direction!==r.direction&&Number(r.paidBack||0)>0){showModalError('The loan classification cannot change after payments have been posted. Create a new loan account instead.');return false;}
+    const fullyPaid=Number(r.paidBack||0)>=Number(v.amount);
     const autoPay=!fullyPaid&&v.direction==='owe'&&v.autoPay==='yes';
     if(autoPay&&(!v.dueDate||!Number(v.installment))){showModalError('Automatic payment requires a due date and monthly installment.');return false;}
-    const changes={direction:v.direction,person:v.person,amount:Number(v.amount),paidBack:Number(v.paidBack),date:v.date,dueDate:fullyPaid?'':v.dueDate,installment:v.direction==='owe'?Number(v.installment||0):0,autoPay,notes:v.notes};
-    await update('loans',id,changes); loanData=loanData.map(x=>x.id===id?{...x,...changes}:x);
-    renderLoans(); renderDashboard(); toast('Loan updated ✓');
+    const openingLinks=await syncLoanOpeningLedger(id,r,{direction:v.direction,person:v.person,amount:Number(v.amount),date:v.date,account:v.openingAccount});
+    const changes={direction:v.direction,person:v.person,amount:Number(v.amount),date:v.date,dueDate:fullyPaid?'':v.dueDate,installment:Number(v.installment||0),autoPay,notes:v.notes,...openingLinks};
+    const ok=await update('loans',id,changes); if(!ok)return false;
+    loanData=loanData.map(x=>x.id===id?{...x,...changes}:x);
+    renderLoans(); renderBank(); renderCash(); renderDashboard(); toast('Loan account updated ✓');
   }});
 };
 
@@ -4268,7 +4540,7 @@ window.editBusiness = function(id) {
 };
 
 window.editCash = function(id) {
-  const r=cashData.find(x=>x.id===id); if(!r) return;
+  const r=cashData.find(x=>x.id===id); if(!r||r.auto) return;
   openFormModal({ icon:'💵', title:'Edit Cash Entry', subtitle:'Update this Cash in Hand ledger entry.', fields:[
     {name:'type',label:'Cash Movement',type:'select',required:true,value:r.type,options:[{value:'in',label:'💚 Cash In'},{value:'out',label:'🔴 Cash Out'}]},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount},
