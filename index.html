@@ -219,6 +219,29 @@
   .loan-history-row:last-child { border-bottom:0; }
   .loan-history-row small { display:block; color:var(--muted); font-size:.67rem; margin-top:2px; }
   .loan-history-empty { padding:16px; color:var(--muted); font-size:.76rem; text-align:center; }
+  .register-section-card { padding:0; overflow:hidden; }
+  .register-section-card + .register-section-card { margin-top:16px; }
+  .register-section-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px; border-bottom:1px solid var(--border); }
+  .register-section-heading { display:flex; align-items:flex-start; gap:11px; min-width:0; }
+  .register-section-icon { width:36px; height:36px; flex:0 0 auto; border-radius:10px; display:grid; place-items:center; font-size:.92rem; }
+  .register-section-title { font-size:.98rem; font-weight:750; color:var(--text); }
+  .register-section-subtitle { color:var(--muted); font-size:.73rem; line-height:1.45; margin-top:3px; }
+  .register-section-metrics { display:flex; align-items:center; justify-content:flex-end; gap:9px; flex-wrap:wrap; }
+  .register-section-card .table-wrap { padding:0 18px 16px; }
+  .register-open-loans { border-color:rgba(245,158,11,.25); }
+  .register-open-loans .register-section-header { background:linear-gradient(135deg,rgba(245,158,11,.09),rgba(239,68,68,.025)); }
+  .register-open-loans .register-section-icon { color:var(--yellow); background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.2); }
+  .register-closed-loans { border-color:rgba(34,197,94,.22); }
+  .register-closed-loans .register-section-header { background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(0,212,170,.025)); }
+  .register-closed-loans .register-section-icon { color:var(--green); background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.2); }
+  .register-unpaid-expenses { border-color:rgba(245,158,11,.27); }
+  .register-unpaid-expenses .register-section-header { background:linear-gradient(135deg,rgba(245,158,11,.09),rgba(239,68,68,.035)); }
+  .register-unpaid-expenses .register-section-icon { color:var(--yellow); background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.2); }
+  .register-paid-expenses { border-color:rgba(34,197,94,.22); }
+  .register-paid-expenses .register-section-header { background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(0,212,170,.025)); }
+  .register-paid-expenses .register-section-icon { color:var(--green); background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.2); }
+  .expense-register-controls { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:16px 18px; }
+  .expense-register-controls .table-toolbar { margin:0; flex:1; justify-content:flex-end; }
 
   /* Savings goal */
   .savings-goal-card {
@@ -262,6 +285,11 @@
     .loan-history-row { grid-template-columns:74px minmax(0,1fr); }
     .loan-history-row > strong:last-child { grid-column:2; text-align:left !important; }
     .loan-action-group { min-width:220px; }
+    .register-section-header { align-items:flex-start; flex-direction:column; }
+    .register-section-metrics { justify-content:flex-start; }
+    .register-section-card .table-wrap { padding:0 12px 14px; }
+    .expense-register-controls { align-items:stretch; }
+    .expense-register-controls .table-toolbar, .expense-register-controls input { max-width:none !important; width:100%; }
     #toast { bottom: 76px; right: 12px; left: 12px; max-width: none; }
 
     #bottom-nav {
@@ -437,6 +465,8 @@
 
   /* Calendar, reports and activity centre */
   .feature-title-row { display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px; }
+  .legacy-add-form { display:none !important; }
+  .business-chart-grid { grid-template-columns:1fr; }
   .page-description { color:var(--muted);font-size:.82rem;line-height:1.5; }
   .calendar-layout { display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.75fr);gap:16px; }
   .calendar-card { padding:18px; }
@@ -801,7 +831,7 @@
         <div class="stat-card"><div class="stat-label">Completed Reminders</div><div class="stat-value green" id="cal-completed">0</div><div class="stat-sub">Custom reminders done</div></div>
       </div>
 
-      <div class="card mb24" id="reminder-form-card">
+      <div class="card mb24 legacy-add-form" id="reminder-form-card" aria-hidden="true">
         <div class="section-title mb16">Add Custom Reminder</div>
         <div class="form-grid">
           <div class="form-group"><label>Reminder</label><input id="rem-title" type="text" placeholder="e.g. Pay internet bill"/></div>
@@ -956,7 +986,10 @@
 
     <!-- ===== BANK ===== -->
     <div id="page-bank" class="page">
-      <div class="page-title">Bank Account</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Bank Account</div><div class="page-description">Record deposits and withdrawals while keeping the ledger closed and easy to review.</div></div>
+        <button class="btn btn-primary" onclick="openAddBankModal()">＋ Add Transaction</button>
+      </div>
 
       <div class="grid-3 mb24">
         <div class="stat-card">
@@ -974,7 +1007,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">Add Transaction</div>
         <div class="form-grid">
           <div class="form-group">
@@ -1056,7 +1089,10 @@
 
     <!-- ===== CASH IN HAND ===== -->
     <div id="page-cash" class="page">
-      <div class="page-title">Cash in Hand</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Cash in Hand</div><div class="page-description">Log physical cash received or spent from a single controlled entry window.</div></div>
+        <button class="btn btn-primary" onclick="openAddCashModal()">＋ Add Cash Entry</button>
+      </div>
 
       <div class="grid-3 mb24">
         <div class="stat-card">
@@ -1074,7 +1110,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">Log Cash Movement</div>
         <div class="form-grid">
           <div class="form-group">
@@ -1113,7 +1149,10 @@
 
     <!-- ===== INCOME ===== -->
     <div id="page-income" class="page">
-      <div class="page-title">Income</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Income</div><div class="page-description">Capture income and post it to the correct Bank or Cash account.</div></div>
+        <button class="btn btn-primary" onclick="openAddIncomeModal()">＋ Add Income</button>
+      </div>
 
       <div class="grid-3 mb24">
         <div class="stat-card">
@@ -1130,7 +1169,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">Add Income</div>
         <div class="form-grid">
           <div class="form-group">
@@ -1191,7 +1230,10 @@
 
     <!-- ===== EXPENSES ===== -->
     <div id="page-expenses" class="page">
-      <div class="page-title">Expenses</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Expenses</div><div class="page-description">Record bills and spending, then review them in separate unpaid and paid registers.</div></div>
+        <button class="btn btn-primary" onclick="openAddExpenseModal()">＋ Add Expense</button>
+      </div>
 
       <div class="grid-4 mb24">
         <div class="stat-card">
@@ -1212,7 +1254,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">Add Expense</div>
         <div class="form-grid">
           <div class="form-group">
@@ -1343,9 +1385,13 @@
         <div id="budget-list"><div style="color:var(--muted);font-size:0.85rem;">No budget limits set. Click "⚙ Set Budgets" to add one.</div></div>
       </div>
 
-      <div class="card">
-        <div class="section-header">
-          <div class="section-title">Expense Records</div>
+      <div class="card expense-register-controls mb16">
+        <div>
+          <div class="section-title">Expense Registers</div>
+          <div class="page-description" style="margin-top:4px">Both lists follow the same search and date period.</div>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" id="search-expense" placeholder="🔍 Search expenses..." oninput="resetExpensePage();renderExpenses()" style="width:100%;max-width:320px;font-size:0.85rem;"/>
           <div class="period-tabs" style="margin-bottom:0">
             <button class="period-tab active" onclick="filterExpPeriod('all',this)">All</button>
             <button class="period-tab" onclick="filterExpPeriod('month',this)">This Month</button>
@@ -1353,18 +1399,48 @@
             <button class="period-tab" onclick="filterExpPeriod('year',this)">This Year</button>
           </div>
         </div>
-        <div class="table-toolbar">
-          <input type="text" id="search-expense" placeholder="🔍 Search expenses..." oninput="resetExpensePage();renderExpenses()" style="width:100%;max-width:320px;font-size:0.85rem;"/>
-          <div class="status-tabs" aria-label="Expense status filter">
-            <button class="status-tab active" data-exp-status="all" onclick="setExpenseStatus('all',this)">All</button>
-            <button class="status-tab" data-exp-status="unpaid" onclick="setExpenseStatus('unpaid',this)">⏳ Unpaid</button>
-            <button class="status-tab" data-exp-status="paid" onclick="setExpenseStatus('paid',this)">✅ Paid</button>
+      </div>
+
+      <div class="card register-section-card register-unpaid-expenses mb24" id="unpaid-expense-register">
+        <div class="register-section-header">
+          <div class="register-section-heading">
+            <div class="register-section-icon">⏳</div>
+            <div>
+              <div class="register-section-title">Unpaid Expenses</div>
+              <div class="register-section-subtitle">Outstanding bills and expenses that still need to be paid.</div>
+            </div>
+          </div>
+          <div class="register-section-metrics">
+            <span class="badge badge-yellow" id="expense-unpaid-count">0 unpaid</span>
+            <span class="badge badge-red" id="expense-unpaid-register-total">GYD $0.00</span>
           </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Items</th><th>Recurring</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="expense-table"></tbody>
+            <tbody id="expense-unpaid-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card register-section-card register-paid-expenses" id="paid-expense-register">
+        <div class="register-section-header">
+          <div class="register-section-heading">
+            <div class="register-section-icon">✓</div>
+            <div>
+              <div class="register-section-title">Paid Expenses</div>
+              <div class="register-section-subtitle">Completed expenses with their Bank or Cash payment source recorded.</div>
+            </div>
+          </div>
+          <div class="register-section-metrics">
+            <span class="badge badge-green" id="expense-paid-count">0 paid</span>
+            <span class="badge badge-teal" id="expense-paid-register-total">GYD $0.00</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Items</th><th>Recurring</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="expense-paid-table"></tbody>
           </table>
         </div>
       </div>
@@ -1377,7 +1453,7 @@
           <div class="page-title">Loan Management</div>
           <div class="page-description">Track every loan as a proper receivable or payable, with account-linked repayments and a clear audit trail.</div>
         </div>
-        <button class="btn btn-primary" onclick="document.getElementById('loan-entry-card').scrollIntoView({behavior:'smooth'});setTimeout(()=>document.getElementById('l-person').focus(),350)">＋ New Loan Account</button>
+        <button class="btn btn-primary" onclick="openAddLoanModal()">＋ New Loan Account</button>
       </div>
 
       <div class="grid-4 mb24">
@@ -1407,7 +1483,7 @@
         </div>
       </div>
 
-      <div class="card loan-setup-card mb24" id="loan-entry-card">
+      <div class="card loan-setup-card mb24 legacy-add-form" id="loan-entry-card" aria-hidden="true">
         <div class="loan-setup-header">
           <div>
             <div class="section-title">Open a New Loan Account</div>
@@ -1496,18 +1572,46 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="loan-register-header">
-          <div>
-            <div class="section-title">Loan Register</div>
-            <div class="page-description" style="margin-top:5px">Add each repayment separately. The paid total and account balance update automatically.</div>
+      <div class="card register-section-card register-open-loans mb24" id="open-loan-register">
+        <div class="register-section-header">
+          <div class="register-section-heading">
+            <div class="register-section-icon">⏳</div>
+            <div>
+              <div class="register-section-title">Open Loans</div>
+              <div class="register-section-subtitle">Loans with an outstanding balance. Add each repayment separately here.</div>
+            </div>
           </div>
-          <span class="badge badge-blue">Accrual overview</span>
+          <div class="register-section-metrics">
+            <span class="badge badge-yellow" id="loan-open-register-count">0 open</span>
+            <span class="badge badge-red" id="loan-open-register-total">GYD $0.00 outstanding</span>
+          </div>
         </div>
         <div class="table-wrap">
           <table class="loan-register-table">
             <thead><tr><th>Loan Account</th><th>Principal</th><th>Paid / Received</th><th>Outstanding</th><th>Repayment Progress</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="loans-table"></tbody>
+            <tbody id="loans-open-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card register-section-card register-closed-loans" id="closed-loan-register">
+        <div class="register-section-header">
+          <div class="register-section-heading">
+            <div class="register-section-icon">✓</div>
+            <div>
+              <div class="register-section-title">Closed Loans</div>
+              <div class="register-section-subtitle">Fully settled loans with no balance remaining.</div>
+            </div>
+          </div>
+          <div class="register-section-metrics">
+            <span class="badge badge-green" id="loan-closed-register-count">0 closed</span>
+            <span class="badge badge-teal" id="loan-closed-register-total">GYD $0.00 settled</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="loan-register-table">
+            <thead><tr><th>Loan Account</th><th>Principal</th><th>Paid / Received</th><th>Outstanding</th><th>Repayment Progress</th><th>Closed</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="loans-closed-table"></tbody>
           </table>
         </div>
       </div>
@@ -1515,7 +1619,10 @@
 
     <!-- ===== SAVINGS ===== -->
     <div id="page-savings" class="page">
-      <div class="page-title">Savings Goals</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Savings Goals</div><div class="page-description">Create goals and record each contribution through a focused popup.</div></div>
+        <button class="btn btn-primary" onclick="openAddSavingsModal()">＋ New Savings Goal</button>
+      </div>
 
       <div class="grid-3 mb24">
         <div class="stat-card">
@@ -1532,7 +1639,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">New Savings Goal</div>
         <div class="form-grid">
           <div class="form-group">
@@ -1569,7 +1676,10 @@
     <!-- ===== BUSINESS ===== -->
     <!-- ===== BUSINESS & SALES (merged) ===== -->
     <div id="page-bizsales" class="page">
-      <div class="page-title">Business &amp; Sales</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">Business &amp; Sales</div><div class="page-description">Keep revenue, costs and individual sales in clean accounting registers.</div></div>
+        <button class="btn btn-primary" onclick="openAddBusinessModal()">＋ Add Business Entry</button>
+      </div>
 
       <!-- Combined stats -->
       <div class="grid-4 mb24">
@@ -1593,8 +1703,8 @@
       </div>
 
       <!-- Two-column: quick-add form + P&L chart -->
-      <div class="grid-2 mb24">
-        <div class="card">
+      <div class="grid-2 mb24 business-chart-grid">
+        <div class="card legacy-add-form" aria-hidden="true">
           <div class="section-title mb16">Quick Add Business Entry</div>
           <div class="form-grid">
             <div class="form-group">
@@ -1700,7 +1810,10 @@
 
     <!-- ===== MOM'S MONEY ===== -->
     <div id="page-mom" class="page">
-      <div class="page-title">👩 Mom's Money</div>
+      <div class="feature-title-row">
+        <div><div class="page-title" style="margin-bottom:5px;">👩 Mom's Money</div><div class="page-description">Record money received and purchases made for Mom with the correct payment account.</div></div>
+        <button class="btn btn-primary" onclick="openAddMomModal()">＋ Add Transaction</button>
+      </div>
 
       <div class="grid-3 mb24">
         <div class="stat-card">
@@ -1720,7 +1833,7 @@
         </div>
       </div>
 
-      <div class="card mb24">
+      <div class="card mb24 legacy-add-form" aria-hidden="true">
         <div class="section-title mb16">Add Transaction</div>
         <div class="form-grid">
           <div class="form-group">
@@ -2247,7 +2360,7 @@ function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
   pager.innerHTML=`<span class="page-info">Showing ${start}–${end} of ${primary.length}</span><button class="page-btn" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button class="page-btn" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
 }
 window.goTablePage=function(tbodyId,key,page,size){ tablePages[key]=page; paginateTable(tbodyId,key,size); };
-function resetExpensePage(){ tablePages.expenses=1; }
+function resetExpensePage(){ tablePages.expensesUnpaid=1; tablePages.expensesPaid=1; }
 
 // ======= RECURRING DUE DETECTION =======
 // Figures out which recurring bank transfers, expenses, or income entries
@@ -2433,15 +2546,7 @@ window.deleteBank = async function(id) {
 
 window.duplicateBank = function(id) {
   const r = bankData.find(x => x.id === id); if (!r) return;
-  document.getElementById('b-type').value = r.type;
-  document.getElementById('b-amount').value = r.amount;
-  document.getElementById('b-desc').value = r.desc || '';
-  if ([...document.getElementById('b-cat').options].some(o=>o.value===r.category)) document.getElementById('b-cat').value = r.category;
-  document.getElementById('b-date').value = today();
-  document.getElementById('b-recurring').value = r.recurring || '';
-  document.getElementById('b-amount').focus();
-  document.querySelector('#page-bank .card').scrollIntoView({behavior:'smooth', block:'start'});
-  toast('Loaded into the form above — adjust & click Add');
+  openAddBankModal({...r, date:today()});
 };
 
 window.filterBankPeriod = function(p, el) {
@@ -2548,17 +2653,7 @@ window.deleteIncome = async function(id) {
 };
 window.duplicateIncome = function(id) {
   const r = incomeData.find(x => x.id === id); if (!r) return;
-  document.getElementById('i-source').value = r.source || '';
-  document.getElementById('i-amount').value = r.amount;
-  document.getElementById('i-freq').value = r.frequency || 'monthly';
-  document.getElementById('i-date').value = today();
-  document.getElementById('i-notes').value = r.notes || '';
-  document.getElementById('i-payvia').value = r.payvia || 'bank';
-  document.getElementById('i-deposit').value = r.depositToBank || '';
-  toggleIncomeDeposit();
-  document.getElementById('i-amount').focus();
-  document.querySelector('#page-income .card').scrollIntoView({behavior:'smooth', block:'start'});
-  toast('Loaded into the form above — adjust & click Add');
+  openAddIncomeModal({...r, date:today()});
 };
 function renderIncome() {
   const now = new Date();
@@ -2677,30 +2772,18 @@ window.filterExpPeriod = function(p, el) {
   renderExpenses();
 };
 window.setExpenseStatus = function(status, el) {
-  expenseStatusFilter = status; resetExpensePage();
-  document.querySelectorAll('[data-exp-status]').forEach(x=>x.classList.remove('active'));
-  el.classList.add('active'); renderExpenses();
+  expenseStatusFilter = status; resetExpensePage(); renderExpenses();
+  document.getElementById(status==='paid'?'paid-expense-register':'unpaid-expense-register')?.scrollIntoView({behavior:'smooth',block:'start'});
 };
 window.openUnpaidExpenses = function() {
   document.querySelector('[data-page="expenses"]').click();
-  expenseStatusFilter='unpaid';
-  document.querySelectorAll('[data-exp-status]').forEach(x=>x.classList.toggle('active',x.dataset.expStatus==='unpaid'));
-  resetExpensePage(); renderExpenses();
+  expenseStatusFilter='all'; resetExpensePage(); renderExpenses();
+  setTimeout(()=>document.getElementById('unpaid-expense-register')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
 };
 
 window.duplicateExpense = function(id) {
   const r = expenseData.find(x => x.id === id); if (!r) return;
-  if ([...document.getElementById('e-cat').options].some(o=>o.value===r.category)) document.getElementById('e-cat').value = r.category;
-  document.getElementById('e-desc').value = r.desc || '';
-  document.getElementById('e-amount').value = r.amount;
-  document.getElementById('e-date').value = today();
-  document.getElementById('e-recurring').value = r.recurring || '';
-  document.getElementById('e-paid').value = 'unpaid';
-  if (r.paidVia) document.getElementById('e-payvia').value = r.paidVia;
-  toggleExpPayvia();
-  document.getElementById('e-amount').focus();
-  document.querySelector('#page-expenses .card').scrollIntoView({behavior:'smooth', block:'start'});
-  toast('Loaded into the form above — adjust & click Add');
+  openAddExpenseModal({...r, date:today(), paid:'unpaid'});
 };
 function recurringLabel(value) {
   return ({weekly:'Weekly', fortnightly:'Fortnightly', monthly:'Monthly', '3months':'Every 3 Months', yearly:'Yearly'})[value] || value || 'Not recurring';
@@ -2757,31 +2840,35 @@ function renderRecurringExpenseCentre() {
   }).join('');
 }
 window.scrollToAddExpense = function() {
-  document.getElementById('e-recurring').focus();
-  document.getElementById('e-recurring').scrollIntoView({behavior:'smooth',block:'center'});
+  openAddExpenseModal({recurring:'monthly'});
 };
 window.showRecurringExpenseRecords = function(id) {
   const r = expenseData.find(x=>x.id===id); if(!r) return;
-  const key = ['exp',r.category||'',r.desc||'',r.recurring].join('|');
   expenseStatusFilter='all'; expFilter='all'; resetExpensePage();
-  document.querySelectorAll('[data-exp-status]').forEach(x=>x.classList.toggle('active',x.dataset.expStatus==='all'));
   document.querySelectorAll('#page-expenses .period-tab').forEach((x,i)=>x.classList.toggle('active',i===0));
   const search = document.getElementById('search-expense');
   search.value = r.desc || r.category || '';
   renderExpenses();
-  document.getElementById('expense-table').scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById(r.paid==='paid'?'paid-expense-register':'unpaid-expense-register').scrollIntoView({behavior:'smooth',block:'start'});
 };
 
 function renderExpenses() {
   renderRecurringExpenseCentre();
   const monthExp = expenseData.filter(x => inPeriod(x.date,'month'));
   document.getElementById('exp-month').textContent = fmt(monthExp.reduce((s,x)=>s+x.amount,0));
-  document.getElementById('exp-unpaid').textContent = fmt(monthExp.filter(x=>x.paid==='unpaid').reduce((s,x)=>s+x.amount,0));
+  document.getElementById('exp-unpaid').textContent = fmt(monthExp.filter(x=>x.paid!=='paid').reduce((s,x)=>s+x.amount,0));
   document.getElementById('exp-paid').textContent = fmt(monthExp.filter(x=>x.paid==='paid').reduce((s,x)=>s+x.amount,0));
   document.getElementById('exp-year').textContent = fmt(expenseData.filter(x=>inPeriod(x.date,'year')).reduce((s,x)=>s+x.amount,0));
   const eSearch = (document.getElementById('search-expense')?.value || '').toLowerCase();
-  const filtered = [...expenseData].filter(x => inPeriod(x.date, expFilter) && (expenseStatusFilter==='all' || x.paid===expenseStatusFilter) && (!eSearch || (x.desc||'').toLowerCase().includes(eSearch) || (x.category||'').toLowerCase().includes(eSearch) || String(x.amount).includes(eSearch))).sort((a,b)=>a.date<b.date?1:-1);
-  document.getElementById('expense-table').innerHTML = filtered.map(r => {
+  const filtered = [...expenseData].filter(x => inPeriod(x.date, expFilter) && (!eSearch || (x.desc||'').toLowerCase().includes(eSearch) || (x.category||'').toLowerCase().includes(eSearch) || String(x.amount).includes(eSearch))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const unpaidRows = filtered.filter(x => x.paid !== 'paid');
+  const paidRows = filtered.filter(x => x.paid === 'paid');
+  document.getElementById('expense-unpaid-count').textContent = `${unpaidRows.length} unpaid`;
+  document.getElementById('expense-unpaid-register-total').textContent = fmt(unpaidRows.reduce((s,x)=>s+Number(x.amount||0),0));
+  document.getElementById('expense-paid-count').textContent = `${paidRows.length} paid`;
+  document.getElementById('expense-paid-register-total').textContent = fmt(paidRows.reduce((s,x)=>s+Number(x.amount||0),0));
+
+  const expenseRowHtml = r => {
     const items = r.items || [];
     const itemsHtml = items.length
       ? `<details style="cursor:pointer;">
@@ -2831,9 +2918,12 @@ function renderExpenses() {
         <button class="btn btn-danger btn-xs" onclick="deleteExpense('${r.id}')">Del</button>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No expenses yet</div></td></tr>';
+  };
+  document.getElementById('expense-unpaid-table').innerHTML = unpaidRows.map(expenseRowHtml).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No unpaid expenses for this period.</div></td></tr>';
+  document.getElementById('expense-paid-table').innerHTML = paidRows.map(expenseRowHtml).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No paid expenses for this period.</div></td></tr>';
   renderBudgets();
-  paginateTable('expense-table','expenses');
+  paginateTable('expense-unpaid-table','expensesUnpaid');
+  paginateTable('expense-paid-table','expensesPaid');
 }
 
 
@@ -3105,31 +3195,41 @@ window.viewLoanStatement = function(id) {
 
 function renderLoans() {
   const active = loanData.filter(x => Number(x.amount||0) - Number(x.paidBack||0) > 0);
+  const closed = loanData.filter(x => Number(x.amount||0) - Number(x.paidBack||0) <= 0);
   const lent = active.filter(x=>x.direction==='lent').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
   const owe = active.filter(x=>x.direction==='owe').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
   document.getElementById('loan-lent').textContent = fmt(lent);
   document.getElementById('loan-owe').textContent = fmt(owe);
   document.getElementById('loan-net').textContent = fmt(lent - owe);
   document.getElementById('loan-count').textContent = active.length;
-  const sorted = [...loanData].sort((a,b)=>(a.amount-a.paidBack<=0)-(b.amount-b.paidBack<=0)||(b.date||'').localeCompare(a.date||''));
-  document.getElementById('loans-table').innerHTML = sorted.map(loan => {
+  document.getElementById('loan-open-register-count').textContent = `${active.length} open`;
+  document.getElementById('loan-open-register-total').textContent = fmt(active.reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0));
+  document.getElementById('loan-closed-register-count').textContent = `${closed.length} closed`;
+  document.getElementById('loan-closed-register-total').textContent = fmt(closed.reduce((s,x)=>s+Number(x.amount||0),0));
+
+  const loanRowHtml = (loan, closedView=false) => {
     const remaining = Math.max(0, Number(loan.amount||0) - Number(loan.paidBack||0));
     const done = remaining <= 0;
     const percent = Number(loan.amount||0) > 0 ? Math.min(100, Number(loan.paidBack||0) / Number(loan.amount||0) * 100) : 0;
     const opening = loanOpeningAccount(loan);
     const itemizedPayments = loanPaymentsFor(loan.id);
     const paymentEntryCount = itemizedPayments.length + (Number(loan.paidBack||0) > itemizedPayments.reduce((sum,p)=>sum+Number(p.amount||0),0) ? 1 : 0);
+    const dateCell = closedView ? (itemizedPayments[0]?.date || loan.lastAutoPaymentDate || loan.date || '—') : (loan.dueDate || '—');
     return `<tr>
       <td><div class="loan-account-name">${escapeHtml(loan.person||'Unnamed')}</div><div class="loan-account-meta"><span class="badge ${loan.direction==='lent'?'badge-green':'badge-red'}">${loan.direction==='lent'?'Receivable':'Payable'}</span> · Started ${escapeHtml(loan.date||'—')}${opening!=='none'?' · '+escapeHtml(paymentAccountLabel(opening)):' · No opening post'}</div></td>
       <td style="font-weight:650">${fmt(loan.amount)}</td>
       <td style="color:var(--green);font-weight:650">${fmt(loan.paidBack||0)}</td>
       <td style="font-weight:750;color:${done?'var(--green)':'var(--yellow)'}">${fmt(remaining)}</td>
       <td><div class="loan-progress-inline"><div class="loan-progress-meta"><span>${percent.toFixed(0)}% settled</span><span>${paymentEntryCount} entr${paymentEntryCount===1?'y':'ies'}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${percent}%;background:${done?'var(--green)':'var(--accent)'}"></div></div></div></td>
-      <td style="color:var(--muted)">${escapeHtml(loan.dueDate||'—')}${loan.autoPay&&!done?`<br><span style="font-size:.68rem;color:var(--accent2)">${fmt(loan.installment||0)} monthly from Bank</span>`:''}</td>
+      <td style="color:var(--muted)">${escapeHtml(dateCell)}${loan.autoPay&&!done?`<br><span style="font-size:.68rem;color:var(--accent2)">${fmt(loan.installment||0)} monthly from Bank</span>`:''}</td>
       <td><span class="badge ${done?'badge-green':loan.autoPay?'badge-teal':'badge-yellow'}">${done?'✓ Settled':loan.autoPay?'↻ Auto-pay':'Open'}</span></td>
       <td><div class="loan-action-group"><button class="btn btn-ghost btn-xs" onclick="editLoan('${loan.id}')">✏️ Edit</button>${done?'':`<button class="btn btn-xs loan-action-primary" onclick="updateLoanPayment('${loan.id}')">＋ Payment</button>`}<button class="btn btn-ghost btn-xs" onclick="viewLoanStatement('${loan.id}')">📒 Ledger</button><button class="btn btn-danger btn-xs" onclick="deleteLoan('${loan.id}')">Del</button></div></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">📒</div><div class="empty-text">No loan accounts yet</div></td></tr>';
+  };
+  const openSorted = [...active].sort((a,b)=>(a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31')||(b.date||'').localeCompare(a.date||''));
+  const closedSorted = [...closed].sort((a,b)=>(loanPaymentsFor(b.id)[0]?.date||b.date||'').localeCompare(loanPaymentsFor(a.id)[0]?.date||a.date||''));
+  document.getElementById('loans-open-table').innerHTML = openSorted.map(x=>loanRowHtml(x,false)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No open loans. Every loan is fully settled.</div></td></tr>';
+  document.getElementById('loans-closed-table').innerHTML = closedSorted.map(x=>loanRowHtml(x,true)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">📒</div><div class="empty-text">No closed loans yet.</div></td></tr>';
 }
 
 refreshLoanForm();
@@ -3176,7 +3276,7 @@ function renderSavings() {
   document.getElementById('sav-count').textContent = savingsData.filter(x=>(x.saved||0)<x.target).length;
   const container = document.getElementById('savings-goals-list');
   if (!savingsData.length) {
-    container.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">No savings goals. Create one above.</div></div>';
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">No savings goals yet. Click “New Savings Goal” to create one.</div></div>';
     return;
   }
   container.innerHTML = savingsData.map(r => {
@@ -3191,7 +3291,8 @@ function renderSavings() {
           ${r.notes ? '<div style="font-size:0.78rem;color:var(--muted);margin-top:2px">'+r.notes+'</div>' : ''}
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="btn btn-success btn-sm" onclick="toggleContributions('${r.id}')">+ Contribute</button>
+          <button class="btn btn-success btn-sm" onclick="openContributionModal('${r.id}')">＋ Add Contribution</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleContributions('${r.id}')">History</button>
           <button class="btn btn-ghost btn-sm" onclick="editSavings('${r.id}')">Edit</button>
           <button class="btn btn-danger btn-sm" onclick="deleteSavings('${r.id}')">Delete</button>
         </div>
@@ -3210,13 +3311,7 @@ function renderSavings() {
       <div style="text-align:right;font-size:0.78rem;color:var(--muted);margin-top:4px">${pct.toFixed(1)}% complete</div>
       <!-- CONTRIBUTION PANEL -->
       <div id="sgcontrib-${r.id}" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
-        <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px;">💰 Log Contribution</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end;">
-          <div class="form-group" style="flex:1;min-width:110px;"><label>Amount (GYD)</label><input type="number" id="sgca-${r.id}" placeholder="0.00"/></div>
-          <div class="form-group" style="flex:1;min-width:120px;"><label>Date</label><input type="date" id="sgcd-${r.id}" value="${today()}"/></div>
-          <div class="form-group" style="flex:2;min-width:150px;"><label>Notes (optional)</label><input type="text" id="sgcn-${r.id}" placeholder="e.g. Monthly top-up"/></div>
-          <button class="btn btn-success btn-sm" style="margin-bottom:1px;" onclick="addContribution('${r.id}')">Add</button>
-        </div>
+        <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px;">💰 Contribution History</div>
         <div id="sgch-${r.id}">${renderContribHistory(r.id)}</div>
       </div>
     </div>`;
@@ -3473,10 +3568,10 @@ window.toggleContributions = function(id) {
   const el = document.getElementById('sgcontrib-'+id);
   if (el) el.style.display = el.style.display==='none' ? 'block' : 'none';
 };
-window.addContribution = async function(goalId) {
-  const amount = parseFloat(document.getElementById('sgca-'+goalId).value);
-  const date = document.getElementById('sgcd-'+goalId).value;
-  const notes = document.getElementById('sgcn-'+goalId).value.trim();
+window.addContribution = async function(goalId, suppliedValues=null) {
+  const amount = suppliedValues ? Number(suppliedValues.amount) : parseFloat(document.getElementById('sgca-'+goalId)?.value);
+  const date = suppliedValues ? suppliedValues.date : document.getElementById('sgcd-'+goalId)?.value;
+  const notes = suppliedValues ? String(suppliedValues.notes||'').trim() : (document.getElementById('sgcn-'+goalId)?.value||'').trim();
   if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
   if (!date) { toast('Enter a date', 'error'); return; }
   const goal = savingsData.find(x => x.id === goalId); if (!goal) return;
@@ -3493,8 +3588,12 @@ window.addContribution = async function(goalId) {
     const bId = await createLinkedBankTxn({amount: newSaved, desc: 'Savings: '+goal2.name, category: 'Savings Transfer', date, linkType: 'savings', linkId: goalId});
     if (bId) { await update('savings', goalId, {bankTxnId: bId}); savingsData = savingsData.map(x => x.id===goalId ? {...x, bankTxnId: bId} : x); }
   }
-  document.getElementById('sgca-'+goalId).value = '';
-  document.getElementById('sgcn-'+goalId).value = '';
+  if (!suppliedValues) {
+    const amountInput = document.getElementById('sgca-'+goalId);
+    const notesInput = document.getElementById('sgcn-'+goalId);
+    if (amountInput) amountInput.value = '';
+    if (notesInput) notesInput.value = '';
+  }
   renderSavings(); renderBank(); renderDashboard();
   toast('Contribution logged ✓');
 };
@@ -3517,8 +3616,7 @@ window.deleteContribution = async function(contribId, goalId, amount) {
 
 // ======= BUDGET LIMITS =======
 window.toggleBudgetSetup = function() {
-  const el = document.getElementById('budget-setup');
-  if (el) el.style.display = el.style.display==='none' ? 'block' : 'none';
+  openAddBudgetModal();
 };
 window.saveBudget = async function() {
   const category = document.getElementById('budget-cat').value;
@@ -3811,8 +3909,7 @@ function isActionableEvent(event) {
   return true;
 }
 window.focusReminderForm = function() {
-  document.getElementById('reminder-form-card')?.scrollIntoView({behavior:'smooth',block:'start'});
-  setTimeout(()=>document.getElementById('rem-title')?.focus(),350);
+  openAddReminderModal();
 };
 window.addReminder = async function() {
   const title=document.getElementById('rem-title').value.trim();
@@ -4331,6 +4428,209 @@ window.closeFormModal = function() {
   document.getElementById('form-modal-cancel').textContent = 'Cancel';
   activeModalSubmit = null; activeModalFields = [];
   if (!document.getElementById('confirm-modal-overlay').classList.contains('open') && !document.getElementById('sale-modal-overlay').classList.contains('open')) document.body.classList.remove('modal-open');
+};
+
+// ======= CLOSED ADD FORMS =======
+const standardFrequencies = [
+  {value:'',label:'One-time'}, {value:'weekly',label:'Weekly'},
+  {value:'fortnightly',label:'Fortnightly'}, {value:'monthly',label:'Monthly'},
+  {value:'3months',label:'Every 3 Months'}, {value:'yearly',label:'Yearly'}
+];
+const addExpenseCategories = ['Food','Groceries','Rent','Car Installment','Car Insurance','Internet','Pets','Mother','Medical','Utilities','Clothing','Entertainment','Travel','Other'];
+const addBusinessCategories = ['Sales','Services','Inventory','Supplies','Marketing','Transport','Utilities','Labour','Other'];
+
+function setLegacyField(id, value) {
+  const field = document.getElementById(id);
+  if (field) field.value = value ?? '';
+}
+
+function expenseItemsToText(items=[]) {
+  return items.map(item => `${item.name || 'Item'} | ${Number(item.amount || 0).toFixed(2)}`).join('\n');
+}
+
+function parseExpenseItemsText(textValue, expenseAmount) {
+  const lines = String(textValue || '').split('\n').map(line=>line.trim()).filter(Boolean);
+  const items = lines.map((line, index) => {
+    const separator = line.lastIndexOf('|');
+    if (separator < 1) throw new Error(`Item ${index+1} must use this format: Item name | amount`);
+    const name = line.slice(0, separator).trim();
+    const amount = Number(line.slice(separator+1).replace(/,/g,'').trim());
+    if (!name || !Number.isFinite(amount) || amount <= 0) throw new Error(`Item ${index+1} needs a name and a valid amount.`);
+    return {name, amount};
+  });
+  const total = items.reduce((sum,item)=>sum+item.amount,0);
+  if (items.length && Math.abs(total-Number(expenseAmount||0)) > .01) throw new Error(`Itemized amounts total ${fmt(total)} and must equal the expense amount.`);
+  return items;
+}
+
+function loadExpenseItemsIntoLegacy(items) {
+  resetExpItemsForm();
+  if (!items.length) return;
+  document.getElementById('e-show-items').checked = true;
+  document.getElementById('e-items-section').style.display = 'block';
+  items.forEach(item => {
+    addExpItemRow();
+    const id = expItemRowId;
+    setLegacyField('ei-name-'+id, item.name);
+    setLegacyField('ei-amt-'+id, item.amount);
+  });
+  updateExpItemsTotal();
+}
+
+window.openAddReminderModal = function(prefill={}) {
+  openFormModal({icon:'🗓️',title:'Add Reminder',subtitle:'Schedule a bill, payment, savings deadline, or personal reminder.',submitLabel:'Save Reminder',fields:[
+    {name:'title',label:'Reminder',type:'text',required:true,value:prefill.title||'',placeholder:'e.g. Pay internet bill',wide:true},
+    {name:'date',label:'Date',type:'date',required:true,value:prefill.date||today()},
+    {name:'type',label:'Type',type:'select',required:true,value:prefill.type||'bill',options:[{value:'bill',label:'Bill'},{value:'loan',label:'Loan Payment'},{value:'savings',label:'Savings'},{value:'income',label:'Expected Income'},{value:'other',label:'Other'}]},
+    {name:'amount',label:'Amount (GYD)',type:'number',min:0,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'notes',label:'Notes',type:'textarea',value:prefill.notes||'',placeholder:'Optional details',wide:true}
+  ],onSubmit:async values=>{
+    setLegacyField('rem-title',values.title);setLegacyField('rem-date',values.date);setLegacyField('rem-type',values.type);setLegacyField('rem-amount',values.amount);setLegacyField('rem-notes',values.notes);
+    await addReminder();
+  }});
+};
+
+window.openAddBankModal = function(prefill={}) {
+  openFormModal({icon:'🏦',title:'Add Bank Transaction',subtitle:'Post a deposit or withdrawal to the Bank ledger.',submitLabel:'Add Transaction',fields:[
+    {name:'type',label:'Transaction Type',type:'select',required:true,value:prefill.type||'deposit',options:[{value:'deposit',label:'Deposit — Money In'},{value:'withdrawal',label:'Withdrawal — Money Out'}]},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this transaction for?',wide:true},
+    {name:'category',label:'Category',type:'select',required:true,value:prefill.category||'Other',options:['Salary/Pay','Car Installment','Insurance','Rent','Groceries','Food','Internet','Pets','Mother','Savings Transfer','Business','Loan Payment','Other']},
+    {name:'date',label:'Transaction Date',type:'date',required:true,value:prefill.date||today()},
+    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'',options:standardFrequencies}
+  ],onSubmit:async values=>{
+    setLegacyField('b-type',values.type);setLegacyField('b-amount',values.amount);setLegacyField('b-desc',values.description);setLegacyField('b-cat',values.category);setLegacyField('b-date',values.date);setLegacyField('b-recurring',values.recurring);
+    await addBank();
+  }});
+};
+
+window.openAddCashModal = function(prefill={}) {
+  openFormModal({icon:'💵',title:'Add Cash Entry',subtitle:'Post money received or spent to Cash in Hand.',submitLabel:'Add Cash Entry',fields:[
+    {name:'type',label:'Movement',type:'select',required:true,value:prefill.type||'in',options:[{value:'in',label:'Cash In — Received'},{value:'out',label:'Cash Out — Spent'}]},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What was the cash movement for?',wide:true},
+    {name:'date',label:'Date',type:'date',required:true,value:prefill.date||today()}
+  ],onSubmit:async values=>{
+    setLegacyField('c-type',values.type);setLegacyField('c-amount',values.amount);setLegacyField('c-desc',values.description);setLegacyField('c-date',values.date);
+    await addCash();
+  }});
+};
+
+window.openAddIncomeModal = function(prefill={}) {
+  openFormModal({icon:'💰',title:'Add Income',subtitle:'Record the income and post it to the account that received it.',submitLabel:'Log Income',fields:[
+    {name:'source',label:'Income Source',type:'text',required:true,value:prefill.source||'',placeholder:'e.g. Main Job, Freelance',wide:true},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'payvia',label:'Received Into',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}]},
+    {name:'deposit',label:'Cash Deposited to Bank (GYD)',type:'number',min:0,step:'0.01',value:prefill.depositToBank||'',placeholder:'0.00',showWhen:{field:'payvia',equals:'cash'},helper:'Leave blank if all income remains as cash.'},
+    {name:'frequency',label:'Frequency',type:'select',required:true,value:prefill.frequency||'monthly',options:[{value:'weekly',label:'Weekly'},{value:'fortnightly',label:'Fortnightly'},{value:'monthly',label:'Monthly'},{value:'3months',label:'Every 3 Months'},{value:'yearly',label:'Yearly'},{value:'once',label:'One-time'}]},
+    {name:'date',label:'Date Received',type:'date',required:true,value:prefill.date||today()},
+    {name:'notes',label:'Notes',type:'textarea',value:prefill.notes||'',placeholder:'Optional reference or details',wide:true}
+  ],onSubmit:async values=>{
+    if (values.payvia==='cash' && Number(values.deposit||0)>Number(values.amount)) { showModalError('The amount deposited to Bank cannot exceed the income received.'); return false; }
+    setLegacyField('i-source',values.source);setLegacyField('i-amount',values.amount);setLegacyField('i-payvia',values.payvia);setLegacyField('i-deposit',values.deposit);setLegacyField('i-freq',values.frequency);setLegacyField('i-date',values.date);setLegacyField('i-notes',values.notes);
+    await addIncome();
+  }});
+};
+
+window.openAddExpenseModal = function(prefill={}) {
+  openFormModal({icon:'🧾',title:'Add Expense',subtitle:'Record the expense, payment status, and the account it affects.',submitLabel:'Add Expense',notice:'Paid expenses are deducted immediately from the selected Bank or Cash account. Unpaid expenses remain outstanding until marked paid.',fields:[
+    {name:'category',label:'Category',type:'select',required:true,value:prefill.category||'Food',options:addExpenseCategories},
+    {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this for?',wide:true},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'date',label:'Expense Date',type:'date',required:true,value:prefill.date||today()},
+    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'',options:standardFrequencies},
+    {name:'paid',label:'Payment Status',type:'select',required:true,value:prefill.paid||'paid',options:[{value:'paid',label:'Paid'},{value:'unpaid',label:'Not Paid Yet'}]},
+    {name:'paidVia',label:'Paid From',type:'select',required:true,value:prefill.paidVia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],showWhen:{field:'paid',equals:'paid'}},
+    {name:'dueDate',label:'Due Date',type:'date',value:prefill.dueDate||''},
+    {name:'items',label:'Itemized Breakdown',type:'textarea',value:expenseItemsToText(prefill.items),placeholder:'One item per line, for example:\nGroceries | 3500\nDelivery | 500',helper:'Optional. Itemized amounts must equal the expense total.',wide:true}
+  ],onSubmit:async values=>{
+    const items = parseExpenseItemsText(values.items,values.amount);
+    setLegacyField('e-cat',values.category);setLegacyField('e-desc',values.description);setLegacyField('e-amount',values.amount);setLegacyField('e-date',values.date);setLegacyField('e-recurring',values.recurring);setLegacyField('e-paid',values.paid);setLegacyField('e-payvia',values.paidVia||'bank');setLegacyField('e-duedate',values.dueDate);
+    loadExpenseItemsIntoLegacy(items);
+    await addExpense();
+  }});
+};
+
+window.openAddLoanModal = function(prefill={}) {
+  openFormModal({icon:'🤝',title:'Open a New Loan Account',subtitle:'Set up the principal, repayment terms, and account-linked opening entries.',submitLabel:'Create Loan Account',notice:'The opening account controls where the principal is posted. Each repayment can later be recorded separately from Bank or Cash in Hand.',fields:[
+    {name:'direction',label:'Loan Classification',type:'select',required:true,value:prefill.direction||'lent',options:[{value:'lent',label:'Receivable — I lent money'},{value:'owe',label:'Payable — I borrowed money'}]},
+    {name:'person',label:'Borrower / Lender',type:'text',required:true,value:prefill.person||'',placeholder:'Person or entity name'},
+    {name:'amount',label:'Original Principal (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'date',label:'Loan Start Date',type:'date',required:true,value:prefill.date||today()},
+    {name:'dueDate',label:'First Payment Due Date',type:'date',value:prefill.dueDate||''},
+    {name:'installment',label:'Expected Monthly Payment (GYD)',type:'number',min:0,step:'0.01',value:prefill.installment||'',placeholder:'0.00'},
+    {name:'autoPay',label:'Automatic Bank Repayment',type:'select',required:true,value:prefill.autoPay?'yes':'no',options:[{value:'no',label:'No — record payments manually'},{value:'yes',label:'Yes — deduct monthly from Bank'}],showWhen:{field:'direction',equals:'owe'}},
+    {name:'openingAccount',label:'Principal Account',type:'select',required:true,value:prefill.openingAccount||'none',options:[{value:'none',label:'Do not adjust an account'},{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],helper:'Borrowed funds add to this account; money lent subtracts from it.'},
+    {name:'initialPaid',label:'Opening Payment Already Made (GYD)',type:'number',min:0,step:'0.01',value:prefill.initialPaid||0},
+    {name:'paymentAccount',label:'Opening Payment Account',type:'select',required:true,value:prefill.paymentAccount||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],visible:values=>Number(values.initialPaid||0)>0},
+    {name:'notes',label:'Reference / Notes',type:'textarea',value:prefill.notes||'',placeholder:'Agreement, purpose, or reference',wide:true}
+  ],onSubmit:async values=>{
+    if (Number(values.initialPaid||0)>Number(values.amount)) { showModalError('The opening payment cannot exceed the original principal.'); return false; }
+    if (values.direction==='owe' && values.autoPay==='yes' && (!values.dueDate || Number(values.installment||0)<=0)) { showModalError('Automatic repayment requires a first due date and a monthly payment amount.'); return false; }
+    setLegacyField('l-dir',values.direction);setLegacyField('l-person',values.person);setLegacyField('l-amount',values.amount);setLegacyField('l-date',values.date);setLegacyField('l-due',values.dueDate);setLegacyField('l-installment',values.installment);setLegacyField('l-auto-pay',values.autoPay||'no');setLegacyField('l-notes',values.notes);setLegacyField('l-opening-account',values.openingAccount);setLegacyField('l-paid',values.initialPaid||0);setLegacyField('l-payment-account',values.paymentAccount||'bank');
+    refreshLoanForm(); await addLoan();
+  }});
+};
+
+window.openAddSavingsModal = function(prefill={}) {
+  openFormModal({icon:'🎯',title:'Create Savings Goal',subtitle:'Define the target and starting balance for a new savings goal.',submitLabel:'Create Goal',notice:'Any amount already saved is posted as a linked withdrawal from the Bank account.',fields:[
+    {name:'name',label:'Goal Name',type:'text',required:true,value:prefill.name||'',placeholder:'e.g. Travel, Surgery',wide:true},
+    {name:'target',label:'Target Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.target||'',placeholder:'0.00'},
+    {name:'saved',label:'Already Saved (GYD)',type:'number',min:0,step:'0.01',value:prefill.saved||'',placeholder:'0.00'},
+    {name:'monthly',label:'Monthly Contribution (GYD)',type:'number',min:0,step:'0.01',value:prefill.monthly||'',placeholder:'0.00'},
+    {name:'targetDate',label:'Target Date',type:'date',value:prefill.targetDate||''},
+    {name:'notes',label:'Notes',type:'textarea',value:prefill.notes||'',placeholder:'Why are you saving?',wide:true}
+  ],onSubmit:async values=>{
+    if (Number(values.saved||0)>Number(values.target)) { showModalError('The starting saved amount cannot exceed the target amount.'); return false; }
+    setLegacyField('s-name',values.name);setLegacyField('s-target',values.target);setLegacyField('s-saved',values.saved);setLegacyField('s-monthly',values.monthly);setLegacyField('s-date',values.targetDate);setLegacyField('s-notes',values.notes);
+    await addSavings();
+  }});
+};
+
+window.openContributionModal = function(goalId) {
+  const goal = savingsData.find(x=>x.id===goalId); if (!goal) return;
+  const remaining = Math.max(0,Number(goal.target||0)-Number(goal.saved||0));
+  if (remaining<=0) { toast('This savings goal is already complete.'); return; }
+  openFormModal({icon:'💵',title:'Add Savings Contribution',subtitle:`Record a new contribution to ${goal.name}.`,submitLabel:'Add Contribution',notice:`Current balance: ${fmt(goal.saved||0)} · Remaining: ${fmt(remaining)}. The Bank ledger will be updated automatically.`,fields:[
+    {name:'amount',label:'Contribution Amount (GYD)',type:'number',required:true,min:.01,max:remaining,step:'0.01',value:'',placeholder:'0.00'},
+    {name:'date',label:'Contribution Date',type:'date',required:true,value:today()},
+    {name:'notes',label:'Notes',type:'textarea',value:'',placeholder:'e.g. Monthly top-up',wide:true}
+  ],onSubmit:async values=>{ await addContribution(goalId,values); }});
+};
+
+window.openAddBusinessModal = function(prefill={}) {
+  openFormModal({icon:'📈',title:'Add Business Entry',subtitle:'Record business revenue or a business cost.',submitLabel:'Add Entry',fields:[
+    {name:'type',label:'Entry Type',type:'select',required:true,value:prefill.type||'revenue',options:[{value:'revenue',label:'Revenue / Sale'},{value:'cost',label:'Cost / Expense'}]},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'Product, service, or cost',wide:true},
+    {name:'category',label:'Category',type:'select',required:true,value:prefill.category||'Sales',options:addBusinessCategories},
+    {name:'date',label:'Date',type:'date',required:true,value:prefill.date||today()}
+  ],onSubmit:async values=>{
+    setLegacyField('biz-type',values.type);setLegacyField('biz-amount',values.amount);setLegacyField('biz-desc',values.description);setLegacyField('biz-cat',values.category);setLegacyField('biz-date',values.date);
+    await addBusiness();
+  }});
+};
+
+window.openAddMomModal = function(prefill={}) {
+  openFormModal({icon:'👩',title:'Add Mom’s Transaction',subtitle:'Record money received from Mom or a purchase made for her.',submitLabel:'Add Transaction',notice:'Money received is added to Bank. Purchases are deducted from the selected Bank or Cash account.',fields:[
+    {name:'type',label:'Transaction Type',type:'select',required:true,value:prefill.type||'in',options:[{value:'in',label:'Mom added money'},{value:'out',label:'Bought something for Mom'}]},
+    {name:'payvia',label:'Purchase Paid From',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],showWhen:{field:'type',equals:'out'}},
+    {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
+    {name:'description',label:'Description',type:'text',required:true,value:prefill.desc||'',placeholder:'e.g. Groceries, medicine, deposit',wide:true},
+    {name:'date',label:'Date',type:'date',required:true,value:prefill.date||today()}
+  ],onSubmit:async values=>{
+    setLegacyField('mom-type',values.type);setLegacyField('mom-payvia',values.payvia||'bank');setLegacyField('mom-amount',values.amount);setLegacyField('mom-desc',values.description);setLegacyField('mom-date',values.date);
+    await addMomTxn();
+  }});
+};
+
+window.openAddBudgetModal = function(prefill={}) {
+  openFormModal({icon:'📊',title:'Set Monthly Budget',subtitle:'Create or update the monthly spending limit for a category.',submitLabel:'Save Budget Limit',fields:[
+    {name:'category',label:'Expense Category',type:'select',required:true,value:prefill.category||'Food',options:addExpenseCategories},
+    {name:'limit',label:'Monthly Limit (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.limit||'',placeholder:'0.00'}
+  ],onSubmit:async values=>{
+    setLegacyField('budget-cat',values.category);setLegacyField('budget-limit',values.limit);await saveBudget();
+  }});
 };
 
 window.handleModalBackdrop = function(event, type) {
