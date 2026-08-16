@@ -209,10 +209,28 @@
   .loan-action-group { display:flex; gap:5px; flex-wrap:wrap; min-width:240px; }
   .loan-action-primary { background:rgba(0,212,170,.1); color:var(--accent2); border:1px solid rgba(0,212,170,.25); }
   .loan-action-primary:hover { background:var(--accent2); color:#07120f; }
-  .loan-ledger-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .loan-ledger-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; margin-bottom:16px; }
   .loan-ledger-metric { padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(13,15,20,.42); }
   .loan-ledger-metric span { display:block; color:var(--muted); font-size:.67rem; text-transform:uppercase; letter-spacing:.35px; margin-bottom:5px; }
   .loan-ledger-metric strong { font-size:.91rem; }
+  .loan-breakdown-panel { margin-bottom:18px; padding:14px; border:1px solid rgba(108,99,255,.2); border-radius:12px; background:rgba(13,15,20,.28); }
+  .loan-breakdown-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+  .loan-breakdown-head strong { display:block; color:var(--text); font-size:.86rem; }
+  .loan-breakdown-head small { display:block; color:var(--muted); font-size:.7rem; line-height:1.45; margin-top:3px; }
+  .loan-breakdown-actions { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
+  .loan-breakdown-action-plus { border-color:rgba(34,197,94,.28)!important; color:var(--green)!important; background:rgba(34,197,94,.08)!important; }
+  .loan-breakdown-action-minus { border-color:rgba(245,158,11,.3)!important; color:var(--yellow)!important; background:rgba(245,158,11,.08)!important; }
+  .loan-breakdown-action-payment { border-color:rgba(108,99,255,.34)!important; color:#c9c5ff!important; background:rgba(108,99,255,.12)!important; }
+  .loan-ledger-table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; }
+  .loan-ledger-table { width:100%; border-collapse:collapse; min-width:690px; }
+  .loan-ledger-table th { padding:9px 10px; text-align:left; color:var(--muted); font-size:.66rem; text-transform:uppercase; letter-spacing:.36px; background:rgba(13,15,20,.5); border-bottom:1px solid var(--border); white-space:nowrap; }
+  .loan-ledger-table td { padding:10px; border-bottom:1px solid rgba(37,42,58,.65); font-size:.74rem; vertical-align:top; }
+  .loan-ledger-table tr:last-child td { border-bottom:0; }
+  .loan-ledger-type { display:inline-flex; align-items:center; gap:5px; font-weight:700; white-space:nowrap; }
+  .loan-ledger-desc { color:var(--text); font-weight:600; }
+  .loan-ledger-desc small { display:block; color:var(--muted); font-size:.66rem; line-height:1.45; font-weight:400; margin-top:3px; }
+  .loan-ledger-change { font-weight:750; text-align:right; white-space:nowrap; }
+  .loan-ledger-balance { font-weight:800; text-align:right; white-space:nowrap; color:var(--text); }
   .loan-history-title { color:#cbd0dc; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.42px; margin:16px 0 8px; }
   .loan-history-list { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
   .loan-history-row { display:grid; grid-template-columns:88px minmax(0,1fr) 110px; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid rgba(37,42,58,.65); font-size:.76rem; }
@@ -281,7 +299,9 @@
     .loan-setup-header, .loan-register-header { flex-direction:column; }
     .loan-setup-body { padding:16px; }
     .loan-form-section { padding:14px; }
-    .loan-ledger-summary { grid-template-columns:1fr; }
+    .loan-ledger-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .loan-breakdown-head { flex-direction:column; }
+    .loan-breakdown-actions { justify-content:flex-start; }
     .loan-history-row { grid-template-columns:74px minmax(0,1fr); }
     .loan-history-row > strong:last-child { grid-column:2; text-align:left !important; }
     .loan-action-group { min-width:220px; }
@@ -1356,7 +1376,7 @@
         <div id="recurring-expense-summary" class="grid-4" style="margin-bottom:16px;"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Expense</th><th>Frequency</th><th>Amount</th><th>Paid From</th><th>Next Due</th><th>Current Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Expense</th><th>Frequency</th><th>Amount</th><th>Paid From</th><th>Due Date</th><th>Current Status</th><th>Action</th></tr></thead>
             <tbody id="recurring-expense-table"></tbody>
           </table>
         </div>
@@ -1593,7 +1613,7 @@
         </div>
         <div class="table-wrap">
           <table class="loan-register-table">
-            <thead><tr><th>Loan Account</th><th>Principal</th><th>Paid / Received</th><th>Outstanding</th><th>Repayment Progress</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Loan Account</th><th>Total Borrowed</th><th>Payments / Credits</th><th>Outstanding</th><th>Repayment Progress</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="loans-open-table"></tbody>
           </table>
         </div>
@@ -1615,7 +1635,7 @@
         </div>
         <div class="table-wrap">
           <table class="loan-register-table">
-            <thead><tr><th>Loan Account</th><th>Principal</th><th>Paid / Received</th><th>Outstanding</th><th>Repayment Progress</th><th>Closed</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Loan Account</th><th>Total Borrowed</th><th>Payments / Credits</th><th>Outstanding</th><th>Repayment Progress</th><th>Closed</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="loans-closed-table"></tbody>
           </table>
         </div>
@@ -2012,7 +2032,7 @@ const fmt = n => CUR + Number(n||0).toLocaleString('en-US', {minimumFractionDigi
 const today = () => new Date().toISOString().slice(0,10);
 
 // State
-let bankData = [], incomeData = [], expenseData = [], loanData = [], loanPaymentData = [], savingsData = [], bizData = [], salesData = [], cashData = [];
+let bankData = [], incomeData = [], expenseData = [], loanData = [], loanPaymentData = [], loanAdjustmentData = [], savingsData = [], bizData = [], salesData = [], cashData = [];
 let goalContributionsData = [], budgetData = [], reminderData = [], activityData = [];
 let lastUndoActivityId = null;
 let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -2033,7 +2053,7 @@ function userPath(col) {
 
 function clearAllData() {
   bankData = []; incomeData = []; expenseData = []; loanData = [];
-  loanPaymentData = []; savingsData = []; bizData = []; salesData = []; cashData = [];
+  loanPaymentData = []; loanAdjustmentData = []; savingsData = []; bizData = []; salesData = []; cashData = [];
   goalContributionsData = []; budgetData = []; reminderData = []; activityData = [];
   lastUndoActivityId = null;
 }
@@ -2108,7 +2128,7 @@ function toast(msg, type='success', action=null) {
 
 const COLLECTION_LABELS = {
   bankTransactions:'Bank', cashTransactions:'Cash', income:'Income', expenses:'Expenses', loans:'Loans',
-  loanPayments:'Loan Payments', savings:'Savings', goalContributions:'Savings Contributions', business:'Business', sales:'Sales',
+  loanPayments:'Loan Payments', loanAdjustments:'Loan Breakdown', savings:'Savings', goalContributions:'Savings Contributions', business:'Business', sales:'Sales',
   momTransactions:"Mom's Money", budgets:'Budgets', reminders:'Reminders'
 };
 const MONEY_KEYS = new Set(['amount','paidBack','installment','target','saved','monthly','limit','totalSell','totalCost','totalProfit','depositToBank']);
@@ -2197,8 +2217,8 @@ async function loadAll() {
     loadCol('loans'), loadCol('loanPayments'), loadCol('savings'), loadCol('business'), loadCol('sales'),
     loadCol('cashTransactions'), loadCol('momTransactions')
   ]);
-  [goalContributionsData, budgetData, reminderData, activityData] = await Promise.all([
-    loadCol('goalContributions'), loadCol('budgets'), loadCol('reminders'), loadCol('activityLog')
+  [goalContributionsData, budgetData, reminderData, loanAdjustmentData, activityData] = await Promise.all([
+    loadCol('goalContributions'), loadCol('budgets'), loadCol('reminders'), loadCol('loanAdjustments'), loadCol('activityLog')
   ]);
   activityData.sort((a,b)=>(b.at||b.createdAt||0)-(a.at||a.createdAt||0));
   momMoney = momTxnData.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0)
@@ -2802,8 +2822,10 @@ function renderRecurringExpenseCentre() {
   const recurringRows = expenseData.filter(x => x.recurring);
   const series = latestByKey(recurringRows, x => ['exp',x.category||'',x.desc||'',x.recurring].join('|'))
     .sort((a,b) => {
-      const an = nextDueDate(a.date, a.recurring) || '9999-12-31';
-      const bn = nextDueDate(b.date, b.recurring) || '9999-12-31';
+      // This table represents the actual recurring expense records. Sort and display
+      // the due date stored on each record; do not advance it by another recurrence.
+      const an = a.dueDate || a.date || '9999-12-31';
+      const bn = b.dueDate || b.date || '9999-12-31';
       return an.localeCompare(bn);
     });
 
@@ -2821,14 +2843,17 @@ function renderRecurringExpenseCentre() {
 
   const todayStr = today();
   table.innerHTML = series.map(r => {
-    const next = nextDueDate(r.date, r.recurring);
-    const overdue = next && next < todayStr;
-    const dueSoon = next && !overdue && next <= addDays(todayStr,7);
+    // IMPORTANT: r.dueDate is the due date the user entered for THIS expense.
+    // Previously this view called nextDueDate(r.date, r.recurring), which shifted
+    // a 16/07/2026 due date to 16/08/2026 and made the register look one period late.
+    const due = r.dueDate || r.date || '';
+    const overdue = due && r.paid !== 'paid' && due < todayStr;
+    const dueSoon = due && r.paid !== 'paid' && !overdue && due <= addDays(todayStr,7);
     const dueHtml = overdue
-      ? `<span style="color:var(--red);font-weight:700;">🔴 ${next}<br><small>Overdue</small></span>`
+      ? `<span style="color:var(--red);font-weight:700;">🔴 ${due}<br><small>Overdue</small></span>`
       : dueSoon
-        ? `<span style="color:var(--yellow);font-weight:700;">🟡 ${next}<br><small>Due soon</small></span>`
-        : `<span style="color:var(--text);font-weight:600;">${next||'—'}</span>`;
+        ? `<span style="color:var(--yellow);font-weight:700;">🟡 ${due}<br><small>${due === todayStr ? 'Due today' : 'Due soon'}</small></span>`
+        : `<span style="color:var(--text);font-weight:600;">${due||'—'}</span>`;
     const source = r.paidVia === 'cash' ? '💵 Cash in Hand' : '🏦 Bank';
     const status = r.paid === 'paid'
       ? '<span class="badge badge-green">Auto-deduct</span>'
@@ -2941,6 +2966,39 @@ function loanPaymentHistoryTotal(loanId) {
   return loanPaymentsFor(loanId).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 }
 
+function loanAdjustmentsFor(loanId) {
+  return loanAdjustmentData.filter(x => x.loanId === loanId).sort((a,b) => (b.date||'').localeCompare(a.date||'') || Number(b.createdAt||0)-Number(a.createdAt||0));
+}
+
+function loanAdjustmentTotals(loanId) {
+  return loanAdjustmentsFor(loanId).reduce((totals, entry) => {
+    if (entry.type === 'increase') totals.increase += Number(entry.amount || 0);
+    if (entry.type === 'credit') totals.credit += Number(entry.amount || 0);
+    return totals;
+  }, {increase:0, credit:0});
+}
+
+function loanTotalPrincipal(loan) {
+  const totals = loanAdjustmentTotals(loan.id);
+  return Number(loan.amount || 0) + totals.increase;
+}
+
+function loanCreditTotal(loan) {
+  return loanAdjustmentTotals(loan.id).credit;
+}
+
+function loanSettledTotal(loan) {
+  return Number(loan.paidBack || 0) + loanCreditTotal(loan);
+}
+
+function loanOutstandingBalance(loan) {
+  return Math.max(0, loanTotalPrincipal(loan) - loanSettledTotal(loan));
+}
+
+function loanHasBreakdownActivity(loanId) {
+  return loanPaymentsFor(loanId).length > 0 || loanAdjustmentsFor(loanId).length > 0;
+}
+
 function loanOpeningAccount(loan) {
   return loan.openingAccount || (loan.openingBankTxnId ? 'bank' : loan.openingCashTxnId ? 'cash' : 'none');
 }
@@ -2987,14 +3045,14 @@ async function syncLoanOpeningLedger(loanId, previousLoan, desired) {
 
 async function postLoanPayment(loan, {amount, account, date, reference='', notes='', method='manual', autoLoanKey='', silent=false}) {
   amount = Number(amount || 0);
-  const outstanding = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+  const outstanding = loanOutstandingBalance(loan);
   if (!amount || amount <= 0 || amount > outstanding) return false;
 
   const isPaymentOut = loan.direction === 'owe';
   const movementLabel = isPaymentOut ? 'Loan repayment paid' : 'Loan repayment received';
   const paymentEntry = {
     loanId:loan.id, person:loan.person, direction:loan.direction, amount, account, date,
-    reference, notes, method, autoLoanKey, movement:isPaymentOut?'out':'in'
+    reference, notes, method, autoLoanKey, movement:isPaymentOut?'out':'in', createdAt:Date.now()
   };
   const paymentId = await save('loanPayments', paymentEntry);
   if (!paymentId) return false;
@@ -3018,7 +3076,7 @@ async function postLoanPayment(loan, {amount, account, date, reference='', notes
 
   const linkedOk = await update('loanPayments', paymentId, {bankTxnId, cashTxnId});
   const newPaid = Number(loan.paidBack || 0) + amount;
-  const paidOff = newPaid >= Number(loan.amount || 0);
+  const paidOff = loanOutstandingBalance({...loan, paidBack:newPaid}) <= 0;
   const loanChanges = {paidBack:newPaid, ...(paidOff ? {autoPay:false, dueDate:''} : {})};
   const loanOk = linkedOk && await update('loans', loan.id, loanChanges);
   if (!loanOk) {
@@ -3034,8 +3092,8 @@ async function postLoanPayment(loan, {amount, account, date, reference='', notes
   if (paidOff) { loan.autoPay = false; loan.dueDate = ''; }
   loanData = loanData.map(x => x.id === loan.id ? {...x, ...loanChanges} : x);
   if (!silent) {
-    renderLoans(); renderBank(); renderCash(); renderDashboard();
-    toast(`${fmt(amount)} added. Total paid is now ${fmt(newPaid)} ✓`);
+    renderLoans(); renderBank(); renderCash(); renderDashboard(); renderCalendar(); renderReports();
+    toast(`${fmt(amount)} payment recorded. Actual payments now total ${fmt(newPaid)} ✓`);
   }
   return true;
 }
@@ -3046,7 +3104,7 @@ async function processAutomaticLoanPayments() {
   let changed = false;
   for (const loan of loanData) {
     if (loan.direction !== 'owe' || !loan.autoPay || !loan.dueDate) continue;
-    let remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+    let remaining = loanOutstandingBalance(loan);
     let nextDue = loan.dueDate;
     const installment = Math.max(0, Number(loan.installment || 0));
     if (remaining <= 0 || installment <= 0) continue;
@@ -3058,7 +3116,7 @@ async function processAutomaticLoanPayments() {
       if (!alreadyPosted) {
         const posted = await postLoanPayment(loan, {amount:payment, account:'bank', date:nextDue, method:'automatic', autoLoanKey:uniqueKey, notes:'Scheduled monthly repayment', silent:true});
         if (!posted) break;
-        remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+        remaining = loanOutstandingBalance(loan);
         changed = true;
       }
       nextDue = addMonthsSafe(nextDue, 1);
@@ -3145,49 +3203,185 @@ window.deleteLoan = async function(id) {
   const loan = loanData.find(x => x.id === id); if (!loan) return;
   if (!(await confirmAction({title:'Delete loan account?', message:'This removes the loan, its repayment entries, and every linked Bank or Cash movement. Activity History will preserve the audit trail.'}))) return;
   const payments = loanPaymentsFor(id);
+  const adjustments = loanAdjustmentsFor(id);
   for (const payment of payments) {
     if (payment.bankTxnId) await deleteLinkedBankTxn(payment.bankTxnId);
     if (payment.cashTxnId) { await remove('cashTransactions', payment.cashTxnId); cashData = cashData.filter(x => x.id !== payment.cashTxnId); }
     await remove('loanPayments', payment.id);
   }
+  for (const adjustment of adjustments) await remove('loanAdjustments', adjustment.id);
   if (loan.openingBankTxnId) await deleteLinkedBankTxn(loan.openingBankTxnId);
   if (loan.openingCashTxnId) { await remove('cashTransactions', loan.openingCashTxnId); cashData = cashData.filter(x => x.id !== loan.openingCashTxnId); }
   await remove('loans', id);
   loanPaymentData = loanPaymentData.filter(x => x.loanId !== id);
+  loanAdjustmentData = loanAdjustmentData.filter(x => x.loanId !== id);
   loanData = loanData.filter(x => x.id !== id);
   renderLoans(); renderBank(); renderCash(); renderDashboard();
   toast('Loan account and linked entries deleted');
 };
 
-function loanStatementHtml(loan) {
+function loanStatementHtml(loan, showActions=true) {
   const payments = loanPaymentsFor(loan.id);
-  const recordedTotal = loanPaymentHistoryTotal(loan.id);
-  const legacyTotal = Math.max(0, Number(loan.paidBack || 0) - recordedTotal);
-  const remaining = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
-  const rows = [];
-  payments.forEach(payment => rows.push(`<div class="loan-history-row"><div>${escapeHtml(payment.date||'—')}</div><div><strong>${escapeHtml(payment.method==='automatic'?'Scheduled payment':payment.reference||'Payment')}</strong><small>${escapeHtml(paymentAccountLabel(payment.account))}${payment.notes?' · '+escapeHtml(payment.notes):''}</small></div><strong style="text-align:right;color:var(--green)">${fmt(payment.amount)}</strong></div>`));
-  if (legacyTotal > 0) rows.push(`<div class="loan-history-row"><div>Prior</div><div><strong>Opening balance carried forward</strong><small>Recorded before itemized payment history</small></div><strong style="text-align:right;color:var(--green)">${fmt(legacyTotal)}</strong></div>`);
-  return `<div class="loan-ledger-summary"><div class="loan-ledger-metric"><span>Original principal</span><strong>${fmt(loan.amount)}</strong></div><div class="loan-ledger-metric"><span>${loan.direction==='owe'?'Total paid':'Total received'}</span><strong style="color:var(--green)">${fmt(loan.paidBack||0)}</strong></div><div class="loan-ledger-metric"><span>Outstanding balance</span><strong style="color:${remaining>0?'var(--yellow)':'var(--green)'}">${fmt(remaining)}</strong></div></div><div class="loan-history-title">Payment ledger</div><div class="loan-history-list">${rows.join('')||'<div class="loan-history-empty">No payments have been recorded yet.</div>'}</div>`;
+  const adjustments = loanAdjustmentsFor(loan.id);
+  const adjustmentTotals = loanAdjustmentTotals(loan.id);
+  const recordedPaymentTotal = loanPaymentHistoryTotal(loan.id);
+  const legacyPaymentTotal = Math.max(0, Number(loan.paidBack || 0) - recordedPaymentTotal);
+  const totalPrincipal = Number(loan.amount || 0) + adjustmentTotals.increase;
+  const settled = Number(loan.paidBack || 0) + adjustmentTotals.credit;
+  const remaining = Math.max(0, totalPrincipal - settled);
+  const person = escapeHtml(loan.person || 'Borrower');
+
+  const ledgerEntries = [{
+    kind:'opening', date:loan.date || '', createdAt:Number(loan.createdAt||0), amount:Number(loan.amount||0),
+    delta:Number(loan.amount||0), title:'Original loan amount', detail:loan.notes || '', editable:false
+  }];
+  adjustments.forEach(entry => ledgerEntries.push({
+    kind:entry.type, id:entry.id, date:entry.date || '', createdAt:Number(entry.createdAt||0), amount:Number(entry.amount||0),
+    delta:entry.type==='increase' ? Number(entry.amount||0) : -Number(entry.amount||0),
+    title:entry.description || (entry.type==='increase'?'Additional amount borrowed':'Credit / amount used'), detail:entry.notes || '', editable:true
+  }));
+  payments.forEach(payment => ledgerEntries.push({
+    kind:'payment', id:payment.id, date:payment.date || '', createdAt:Number(payment.createdAt||0), amount:Number(payment.amount||0),
+    delta:-Number(payment.amount||0),
+    title:payment.reference || (payment.method==='automatic'?'Scheduled payment':'Payment'),
+    detail:`${paymentAccountLabel(payment.account)}${payment.notes?' · '+payment.notes:''}`, editable:false
+  }));
+  if (legacyPaymentTotal > 0) ledgerEntries.push({
+    kind:'legacy', date:loan.date || '', createdAt:Number(loan.createdAt||0)+1, amount:legacyPaymentTotal,
+    delta:-legacyPaymentTotal, title:'Previous payment carried forward', detail:'Recorded before the detailed payment ledger was enabled.', editable:false
+  });
+
+  const kindRank = {opening:0,increase:1,credit:2,legacy:3,payment:4};
+  ledgerEntries.sort((a,b) => (a.date||'9999-12-31').localeCompare(b.date||'9999-12-31') || Number(a.createdAt||0)-Number(b.createdAt||0) || (kindRank[a.kind]||0)-(kindRank[b.kind]||0));
+  let running = 0;
+  const rows = ledgerEntries.map(entry => {
+    running += Number(entry.delta||0);
+    const balance = Math.max(0, running);
+    const isPlus = entry.delta >= 0;
+    const typeMap = {
+      opening:['Opening','var(--accent)'], increase:['+ Borrowed','var(--green)'], credit:['− Credit / Used','var(--yellow)'],
+      payment:['− Payment','var(--accent2)'], legacy:['− Prior Payment','var(--muted)']
+    };
+    const meta = typeMap[entry.kind] || ['Entry','var(--muted)'];
+    const actions = entry.editable ? `<div style="display:flex;gap:4px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-xs" onclick="editLoanAdjustment('${entry.id}')">Edit</button><button type="button" class="btn btn-danger btn-xs" onclick="deleteLoanAdjustment('${entry.id}')">Del</button></div>` : '<span style="color:var(--muted);">—</span>';
+    return `<tr><td>${escapeHtml(entry.date||'—')}</td><td><span class="loan-ledger-type" style="color:${meta[1]}">${meta[0]}</span></td><td><div class="loan-ledger-desc">${escapeHtml(entry.title)}${entry.detail?`<small>${escapeHtml(entry.detail)}</small>`:''}</div></td><td class="loan-ledger-change" style="color:${isPlus?'var(--green)':'var(--yellow)'}">${isPlus?'+':'−'}${fmt(Math.abs(entry.delta))}</td><td class="loan-ledger-balance">${fmt(balance)}</td><td>${actions}</td></tr>`;
+  }).join('');
+
+  const increaseButtonLabel = loan.direction==='lent' ? `＋ ${person} Borrowed More` : '＋ I Borrowed More';
+  const creditButtonLabel = loan.direction==='lent' ? '− Credit / Used for Me' : '− Credit / Reduce Balance';
+  const actionsHtml = showActions ? `<div class="loan-breakdown-head"><div><strong>Loan Breakdown</strong><small>Add every new amount borrowed, every credit/use, and each actual payment. The balance recalculates automatically.</small></div><div class="loan-breakdown-actions"><button type="button" class="btn btn-xs loan-breakdown-action-plus" onclick="addLoanAdjustment('${loan.id}','increase')">${increaseButtonLabel}</button>${remaining>0?`<button type="button" class="btn btn-xs loan-breakdown-action-minus" onclick="addLoanAdjustment('${loan.id}','credit')">${creditButtonLabel}</button><button type="button" class="btn btn-xs loan-breakdown-action-payment" onclick="updateLoanPayment('${loan.id}')">＋ Add Payment</button>`:''}</div></div>` : '';
+
+  return `<div class="loan-breakdown-panel">${actionsHtml}<div class="loan-ledger-summary"><div class="loan-ledger-metric"><span>Original loan</span><strong>${fmt(loan.amount)}</strong></div><div class="loan-ledger-metric"><span>Additional borrowed</span><strong style="color:var(--green)">+${fmt(adjustmentTotals.increase)}</strong></div><div class="loan-ledger-metric"><span>Credits / used</span><strong style="color:var(--yellow)">−${fmt(adjustmentTotals.credit)}</strong></div><div class="loan-ledger-metric"><span>Actual payments</span><strong style="color:var(--accent2)">−${fmt(loan.paidBack||0)}</strong></div><div class="loan-ledger-metric"><span>Current balance</span><strong style="color:${remaining>0?'var(--yellow)':'var(--green)'}">${fmt(remaining)}</strong></div></div><div class="loan-history-title">Complete dated ledger</div><div class="loan-ledger-table-wrap"><table class="loan-ledger-table"><thead><tr><th>Date</th><th>Type</th><th>What for / Details</th><th style="text-align:right">Change</th><th style="text-align:right">Balance</th><th style="text-align:right">Action</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="loan-history-empty">No loan breakdown entries yet.</td></tr>'}</tbody></table></div></div>`;
 }
+
+window.addLoanAdjustment = function(loanId, type) {
+  const loan = loanData.find(x => x.id === loanId); if (!loan) return;
+  const isIncrease = type === 'increase';
+  const outstanding = loanOutstandingBalance(loan);
+  const person = loan.person || 'this person';
+  openFormModal({
+    icon:isIncrease?'➕':'➖',
+    title:isIncrease?'Add Borrowed Amount (+)':'Add Credit / Used Amount (−)',
+    subtitle:isIncrease
+      ? `${person} borrowed or received another amount. This increases the loan balance.`
+      : `Record money, purchases, or another credit that should reduce ${person}'s loan balance.`,
+    notice:isIncrease
+      ? `Current balance: ${fmt(outstanding)}. The new amount will be added on top of the existing loan.`
+      : `Current balance: ${fmt(outstanding)}. This entry subtracts from the balance but stays separate from actual cash payments.`,
+    fields:[
+      {name:'amount',label:isIncrease?'Additional Borrowed Amount (GYD)':'Credit / Used Amount (GYD)',type:'number',required:true,min:0.01,max:isIncrease?undefined:outstanding,step:'0.01',value:''},
+      {name:'date',label:'Date',type:'date',required:true,value:today()},
+      {name:'description',label:isIncrease?'What was the money borrowed for?':'What was this used for / credited for?',type:'text',required:true,value:'',wide:true,placeholder:isIncrease?'Example: Airport and Chinese food':'Example: Chicken and 2 coffees'},
+      {name:'notes',label:'Notes',type:'textarea',value:'',wide:true,placeholder:'Optional extra details'}
+    ],
+    submitLabel:isIncrease?'Add to Loan':'Subtract from Loan',
+    onSubmit:async values => {
+      const amount = Number(values.amount||0);
+      const freshOutstanding = loanOutstandingBalance(loan);
+      if (!isIncrease && amount > freshOutstanding) { showModalError(`This credit cannot exceed the current balance of ${fmt(freshOutstanding)}.`); return false; }
+      const createdAt = Date.now();
+      const entry = {loanId, type, amount, date:values.date, description:values.description, notes:values.notes, createdAt};
+      const id = await save('loanAdjustments', entry); if (!id) return false;
+      loanAdjustmentData.push({id, ...entry});
+      if (!isIncrease && loanOutstandingBalance(loan) <= 0 && (loan.autoPay || loan.dueDate)) {
+        await update('loans', loan.id, {autoPay:false, dueDate:''});
+        loan.autoPay=false; loan.dueDate=''; loanData=loanData.map(x=>x.id===loan.id?{...x,autoPay:false,dueDate:''}:x);
+      }
+      renderLoans(); renderDashboard(); renderCalendar(); renderReports();
+      toast(`${isIncrease?'+':'−'}${fmt(amount)} added to ${person}'s breakdown ✓`);
+    }
+  });
+};
+
+window.editLoanAdjustment = function(adjustmentId) {
+  const entry = loanAdjustmentData.find(x=>x.id===adjustmentId); if(!entry) return;
+  const loan = loanData.find(x=>x.id===entry.loanId); if(!loan) return;
+  const isIncrease = entry.type==='increase';
+  const currentOutstanding = loanOutstandingBalance(loan);
+  const maxCredit = isIncrease ? undefined : currentOutstanding + Number(entry.amount||0);
+  openFormModal({
+    icon:isIncrease?'➕':'➖', title:isIncrease?'Edit Borrowed Amount':'Edit Credit / Used Amount',
+    subtitle:`Update this entry in ${loan.person}'s loan breakdown.`,
+    fields:[
+      {name:'amount',label:isIncrease?'Borrowed Amount (GYD)':'Credit / Used Amount (GYD)',type:'number',required:true,min:0.01,max:maxCredit,step:'0.01',value:entry.amount},
+      {name:'date',label:'Date',type:'date',required:true,value:entry.date||today()},
+      {name:'description',label:isIncrease?'What was the money borrowed for?':'What was this used for / credited for?',type:'text',required:true,value:entry.description||'',wide:true},
+      {name:'notes',label:'Notes',type:'textarea',value:entry.notes||'',wide:true}
+    ],
+    submitLabel:'Save Breakdown Entry',
+    onSubmit:async values => {
+      const newAmount=Number(values.amount||0);
+      if (isIncrease) {
+        const totals=loanAdjustmentTotals(loan.id);
+        const principalAfter=Number(loan.amount||0)+(totals.increase-Number(entry.amount||0)+newAmount);
+        if (principalAfter + .001 < loanSettledTotal(loan)) { showModalError(`This would reduce the loan below the ${fmt(loanSettledTotal(loan))} already credited/paid.`); return false; }
+      } else if (newAmount > currentOutstanding + Number(entry.amount||0)) {
+        showModalError(`This credit is too large for the remaining loan balance.`); return false;
+      }
+      const changes={amount:newAmount,date:values.date,description:values.description,notes:values.notes};
+      const ok=await update('loanAdjustments',adjustmentId,changes); if(!ok)return false;
+      loanAdjustmentData=loanAdjustmentData.map(x=>x.id===adjustmentId?{...x,...changes}:x);
+      if(loanOutstandingBalance(loan)<=0 && (loan.autoPay||loan.dueDate)){
+        await update('loans',loan.id,{autoPay:false,dueDate:''}); loan.autoPay=false;loan.dueDate='';loanData=loanData.map(x=>x.id===loan.id?{...x,autoPay:false,dueDate:''}:x);
+      }
+      renderLoans();renderDashboard();renderCalendar();renderReports();toast('Loan breakdown entry updated ✓');
+    }
+  });
+};
+
+window.deleteLoanAdjustment = async function(adjustmentId) {
+  const entry=loanAdjustmentData.find(x=>x.id===adjustmentId); if(!entry)return;
+  const loan=loanData.find(x=>x.id===entry.loanId); if(!loan)return;
+  if(entry.type==='increase'){
+    const totals=loanAdjustmentTotals(loan.id);
+    const principalAfter=Number(loan.amount||0)+totals.increase-Number(entry.amount||0);
+    if(principalAfter + .001 < loanSettledTotal(loan)){toast('Cannot delete this borrowed amount because existing credits/payments would exceed the remaining principal.','error');return;}
+  }
+  if(!(await confirmAction({title:'Delete loan breakdown entry?',message:`Remove ${entry.type==='increase'?'+':'−'}${fmt(entry.amount)} — ${entry.description||'loan adjustment'}?`})))return;
+  await remove('loanAdjustments',adjustmentId);
+  loanAdjustmentData=loanAdjustmentData.filter(x=>x.id!==adjustmentId);
+  renderLoans();renderDashboard();renderCalendar();renderReports();toast('Loan breakdown entry deleted');
+};
 
 window.updateLoanPayment = function(id) {
   const loan = loanData.find(x => x.id === id); if (!loan) return;
-  const outstanding = Math.max(0, Number(loan.amount || 0) - Number(loan.paidBack || 0));
+  const outstanding = loanOutstandingBalance(loan);
   if (outstanding <= 0) { toast('This loan is already fully settled', 'error'); return; }
   openFormModal({
     icon:'💳', title:loan.direction==='owe'?'Add Loan Repayment':'Record Payment Received',
-    subtitle:`Add a new payment for ${loan.person}. The existing total will not be replaced.`,
-    notice:`Current paid total: ${fmt(loan.paidBack||0)}. If you add ${fmt(5000)}, the new total will be ${fmt(Number(loan.paidBack||0)+5000)}.`,
-    contentHtml:loanStatementHtml(loan), submitLabel:'Post Payment',
+    subtitle:`Add a new dated payment for ${loan.person}. Every payment stays in the loan breakdown.`,
+    notice:`Current loan balance: ${fmt(outstanding)} · Actual payments recorded so far: ${fmt(loan.paidBack||0)}.`,
+    contentHtml:loanStatementHtml(loan,false), submitLabel:'Post Payment',
     fields:[
       {name:'amount',label:'New Payment Amount (GYD)',type:'number',required:true,min:0.01,max:outstanding,step:'0.01',value:'',helper:`Maximum payment: ${fmt(outstanding)}`},
       {name:'account',label:loan.direction==='owe'?'Subtract Payment From':'Add Payment Into',type:'select',required:true,value:'bank',options:[{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}]},
       {name:'date',label:'Payment Date',type:'date',required:true,value:today()},
-      {name:'reference',label:'Reference / Receipt No.',type:'text',value:'',placeholder:'Optional reference'},
-      {name:'notes',label:'Payment Notes',type:'textarea',value:'',wide:true}
+      {name:'reference',label:'What was paid / Reference',type:'text',value:'',placeholder:'Example: Cash payment, receipt no., transfer'},
+      {name:'notes',label:'Payment Notes',type:'textarea',value:'',wide:true,placeholder:'Optional details about this payment'}
     ],
     onSubmit:async values => {
-      if (Number(values.amount) > outstanding) { showModalError(`Payment cannot exceed the outstanding balance of ${fmt(outstanding)}.`); return false; }
+      const freshOutstanding=loanOutstandingBalance(loan);
+      if (Number(values.amount) > freshOutstanding) { showModalError(`Payment cannot exceed the outstanding balance of ${fmt(freshOutstanding)}.`); return false; }
       return await postLoanPayment(loan, {amount:values.amount, account:values.account, date:values.date, reference:values.reference, notes:values.notes, method:'manual'});
     }
   });
@@ -3195,44 +3389,49 @@ window.updateLoanPayment = function(id) {
 
 window.viewLoanStatement = function(id) {
   const loan = loanData.find(x => x.id === id); if (!loan) return;
-  openFormModal({icon:'📒', title:'Loan Statement', subtitle:`${loan.direction==='owe'?'Payable to':'Receivable from'} ${loan.person}`, readOnly:true, contentHtml:loanStatementHtml(loan), fields:[]});
+  openFormModal({icon:'📒', title:'Loan Breakdown & Statement', subtitle:`${loan.direction==='owe'?'Payable to':'Receivable from'} ${loan.person}`, readOnly:true, contentHtml:loanStatementHtml(loan,true), fields:[]});
 };
 
 function renderLoans() {
-  const active = loanData.filter(x => Number(x.amount||0) - Number(x.paidBack||0) > 0);
-  const closed = loanData.filter(x => Number(x.amount||0) - Number(x.paidBack||0) <= 0);
-  const lent = active.filter(x=>x.direction==='lent').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
-  const owe = active.filter(x=>x.direction==='owe').reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0);
+  const active = loanData.filter(x => loanOutstandingBalance(x) > 0);
+  const closed = loanData.filter(x => loanOutstandingBalance(x) <= 0);
+  const lent = active.filter(x=>x.direction==='lent').reduce((sum,x)=>sum+loanOutstandingBalance(x),0);
+  const owe = active.filter(x=>x.direction==='owe').reduce((sum,x)=>sum+loanOutstandingBalance(x),0);
   document.getElementById('loan-lent').textContent = fmt(lent);
   document.getElementById('loan-owe').textContent = fmt(owe);
   document.getElementById('loan-net').textContent = fmt(lent - owe);
   document.getElementById('loan-count').textContent = active.length;
   document.getElementById('loan-open-register-count').textContent = `${active.length} open`;
-  document.getElementById('loan-open-register-total').textContent = fmt(active.reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paidBack||0)),0));
+  document.getElementById('loan-open-register-total').textContent = fmt(active.reduce((sum,x)=>sum+loanOutstandingBalance(x),0));
   document.getElementById('loan-closed-register-count').textContent = `${closed.length} closed`;
-  document.getElementById('loan-closed-register-total').textContent = fmt(closed.reduce((s,x)=>s+Number(x.amount||0),0));
+  document.getElementById('loan-closed-register-total').textContent = fmt(closed.reduce((sum,x)=>sum+loanTotalPrincipal(x),0));
 
   const loanRowHtml = (loan, closedView=false) => {
-    const remaining = Math.max(0, Number(loan.amount||0) - Number(loan.paidBack||0));
+    const totalPrincipal = loanTotalPrincipal(loan);
+    const credits = loanCreditTotal(loan);
+    const remaining = loanOutstandingBalance(loan);
     const done = remaining <= 0;
-    const percent = Number(loan.amount||0) > 0 ? Math.min(100, Number(loan.paidBack||0) / Number(loan.amount||0) * 100) : 0;
+    const totalSettled = Number(loan.paidBack||0)+credits;
+    const percent = totalPrincipal > 0 ? Math.min(100, totalSettled / totalPrincipal * 100) : 0;
     const opening = loanOpeningAccount(loan);
     const itemizedPayments = loanPaymentsFor(loan.id);
+    const adjustmentCount = loanAdjustmentsFor(loan.id).length;
     const paymentEntryCount = itemizedPayments.length + (Number(loan.paidBack||0) > itemizedPayments.reduce((sum,p)=>sum+Number(p.amount||0),0) ? 1 : 0);
-    const dateCell = closedView ? (itemizedPayments[0]?.date || loan.lastAutoPaymentDate || loan.date || '—') : (loan.dueDate || '—');
+    const ledgerEntryCount = 1 + adjustmentCount + paymentEntryCount;
+    const dateCell = closedView ? (itemizedPayments[0]?.date || loanAdjustmentsFor(loan.id)[0]?.date || loan.lastAutoPaymentDate || loan.date || '—') : (loan.dueDate || '—');
     return `<tr>
-      <td><div class="loan-account-name">${escapeHtml(loan.person||'Unnamed')}</div><div class="loan-account-meta"><span class="badge ${loan.direction==='lent'?'badge-green':'badge-red'}">${loan.direction==='lent'?'Receivable':'Payable'}</span> · Started ${escapeHtml(loan.date||'—')}${opening!=='none'?' · '+escapeHtml(paymentAccountLabel(opening)):' · No opening post'}</div></td>
-      <td style="font-weight:650">${fmt(loan.amount)}</td>
-      <td style="color:var(--green);font-weight:650">${fmt(loan.paidBack||0)}</td>
+      <td><div class="loan-account-name">${escapeHtml(loan.person||'Unnamed')}</div><div class="loan-account-meta"><span class="badge ${loan.direction==='lent'?'badge-green':'badge-red'}">${loan.direction==='lent'?'Receivable':'Payable'}</span> · Started ${escapeHtml(loan.date||'—')}${opening!=='none'?' · '+escapeHtml(paymentAccountLabel(opening)):' · No opening post'}${adjustmentCount?` · ${adjustmentCount} adjustment${adjustmentCount===1?'':'s'}`:''}</div></td>
+      <td style="font-weight:650">${fmt(totalPrincipal)}${totalPrincipal!==Number(loan.amount||0)?`<div style="font-size:.67rem;color:var(--muted);margin-top:3px;">Original ${fmt(loan.amount)}</div>`:''}</td>
+      <td style="color:var(--green);font-weight:650">${fmt(loan.paidBack||0)}${credits?`<div style="font-size:.67rem;color:var(--yellow);margin-top:3px;">+ ${fmt(credits)} credit</div>`:''}</td>
       <td style="font-weight:750;color:${done?'var(--green)':'var(--yellow)'}">${fmt(remaining)}</td>
-      <td><div class="loan-progress-inline"><div class="loan-progress-meta"><span>${percent.toFixed(0)}% settled</span><span>${paymentEntryCount} entr${paymentEntryCount===1?'y':'ies'}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${percent}%;background:${done?'var(--green)':'var(--accent)'}"></div></div></div></td>
+      <td><div class="loan-progress-inline"><div class="loan-progress-meta"><span>${percent.toFixed(0)}% settled</span><span>${ledgerEntryCount} ledger entr${ledgerEntryCount===1?'y':'ies'}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${percent}%;background:${done?'var(--green)':'var(--accent)'}"></div></div></div></td>
       <td style="color:var(--muted)">${escapeHtml(dateCell)}${loan.autoPay&&!done?`<br><span style="font-size:.68rem;color:var(--accent2)">${fmt(loan.installment||0)} monthly from Bank</span>`:''}</td>
       <td><span class="badge ${done?'badge-green':loan.autoPay?'badge-teal':'badge-yellow'}">${done?'✓ Settled':loan.autoPay?'↻ Auto-pay':'Open'}</span></td>
-      <td><div class="loan-action-group"><button class="btn btn-ghost btn-xs" onclick="editLoan('${loan.id}')">✏️ Edit</button>${done?'':`<button class="btn btn-xs loan-action-primary" onclick="updateLoanPayment('${loan.id}')">＋ Payment</button>`}<button class="btn btn-ghost btn-xs" onclick="viewLoanStatement('${loan.id}')">📒 Ledger</button><button class="btn btn-danger btn-xs" onclick="deleteLoan('${loan.id}')">Del</button></div></td>
+      <td><div class="loan-action-group"><button class="btn btn-ghost btn-xs" onclick="editLoan('${loan.id}')">✏️ Edit</button>${done?'':`<button class="btn btn-xs loan-breakdown-action-plus" onclick="addLoanAdjustment('${loan.id}','increase')">＋ Borrow</button><button class="btn btn-xs loan-breakdown-action-minus" onclick="addLoanAdjustment('${loan.id}','credit')">− Credit</button><button class="btn btn-xs loan-action-primary" onclick="updateLoanPayment('${loan.id}')">＋ Payment</button>`}<button class="btn btn-ghost btn-xs" onclick="viewLoanStatement('${loan.id}')">📒 Breakdown</button><button class="btn btn-danger btn-xs" onclick="deleteLoan('${loan.id}')">Del</button></div></td>
     </tr>`;
   };
   const openSorted = [...active].sort((a,b)=>(a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31')||(b.date||'').localeCompare(a.date||''));
-  const closedSorted = [...closed].sort((a,b)=>(loanPaymentsFor(b.id)[0]?.date||b.date||'').localeCompare(loanPaymentsFor(a.id)[0]?.date||a.date||''));
+  const closedSorted = [...closed].sort((a,b)=>(loanPaymentsFor(b.id)[0]?.date||loanAdjustmentsFor(b.id)[0]?.date||b.date||'').localeCompare(loanPaymentsFor(a.id)[0]?.date||loanAdjustmentsFor(a.id)[0]?.date||a.date||''));
   document.getElementById('loans-open-table').innerHTML = openSorted.map(x=>loanRowHtml(x,false)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No open loans. Every loan is fully settled.</div></td></tr>';
   document.getElementById('loans-closed-table').innerHTML = closedSorted.map(x=>loanRowHtml(x,true)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">📒</div><div class="empty-text">No closed loans yet.</div></td></tr>';
 }
@@ -3768,11 +3967,11 @@ function renderDashboard() {
   document.getElementById('dash-unpaid').textContent   = unpaidCount;
 
   // Active loans
-  const activeLoans = loanData.filter(x=>(x.amount-(x.paidBack||0))>0).length;
+  const activeLoans = loanData.filter(x=>loanOutstandingBalance(x)>0).length;
   document.getElementById('dash-loans').textContent = activeLoans;
 
   // Net Worth
-  const loansIOwe = loanData.filter(x=>x.direction==='owe').reduce((s,x)=>s+Math.max(0,x.amount-(x.paidBack||0)),0);
+  const loansIOwe = loanData.filter(x=>x.direction==='owe').reduce((sum,x)=>sum+loanOutstandingBalance(x),0);
   const nwAssets = bankBal + cashBal;
   const nwLiabilities = loansIOwe;
   const netWorth = nwAssets - nwLiabilities;
@@ -3895,7 +4094,7 @@ function buildFinancialEvents() {
     if (date) events.push({id:'expense-'+x.id,sourceId:x.id,date,type:'expense',title:x.desc||x.category||'Expense',amount:Number(x.amount||0),status:x.paid||'unpaid',source:'expenses'});
   });
   loanData.forEach(x => {
-    const remaining=Math.max(0,Number(x.amount||0)-Number(x.paidBack||0));
+    const remaining=loanOutstandingBalance(x);
     if (x.dueDate && remaining>0) events.push({id:'loan-'+x.id,sourceId:x.id,date:x.dueDate,type:'loan',title:(x.direction==='owe'?'Pay ':'Collect from ')+x.person,amount:x.installment||remaining,status:'open',source:'loans'});
   });
   savingsData.forEach(x => {
@@ -4022,8 +4221,8 @@ function renderReports() {
   const cats={};expenseData.filter(x=>x.paid==='paid'&&between(x.date,r.start,r.end)).forEach(x=>cats[x.category||'Other']=(cats[x.category||'Other']||0)+Number(x.amount||0));
   const catEntries=Object.entries(cats).sort((a,b)=>b[1]-a[1]);const maxCat=Math.max(...catEntries.map(x=>x[1]),1);
   document.getElementById('report-category-breakdown').innerHTML=catEntries.map(([cat,val])=>`<div class="breakdown-row"><div class="breakdown-head"><span>${escapeHtml(cat)}</span><strong>${fmt(val)}</strong></div><div class="progress-bar"><div class="progress-fill" style="width:${(val/maxCat*100).toFixed(1)}%;"></div></div></div>`).join('')||'<div class="empty"><div class="empty-text">No paid expenses for this month</div></div>';
-  const owe=loanData.filter(x=>x.direction==='owe'&&Number(x.amount||0)>Number(x.paidBack||0));const lent=loanData.filter(x=>x.direction==='lent'&&Number(x.amount||0)>Number(x.paidBack||0));
-  document.getElementById('report-loans').innerHTML=[...owe,...lent].map(x=>{const rem=Number(x.amount||0)-Number(x.paidBack||0);return`<div class="report-list-row"><div><strong>${escapeHtml(x.person)}</strong><div style="color:var(--muted);font-size:.71rem;margin-top:2px;">${x.direction==='owe'?'You owe':'Owed to you'}${x.dueDate?' · Due '+x.dueDate:''}</div></div><strong style="color:${x.direction==='owe'?'var(--red)':'var(--green)'}">${fmt(rem)}</strong></div>`;}).join('')||'<div class="empty"><div class="empty-text">No outstanding loans</div></div>';
+  const owe=loanData.filter(x=>x.direction==='owe'&&loanOutstandingBalance(x)>0);const lent=loanData.filter(x=>x.direction==='lent'&&loanOutstandingBalance(x)>0);
+  document.getElementById('report-loans').innerHTML=[...owe,...lent].map(x=>{const rem=loanOutstandingBalance(x);return`<div class="report-list-row"><div><strong>${escapeHtml(x.person)}</strong><div style="color:var(--muted);font-size:.71rem;margin-top:2px;">${x.direction==='owe'?'You owe':'Owed to you'}${x.dueDate?' · Due '+x.dueDate:''}</div></div><strong style="color:${x.direction==='owe'?'var(--red)':'var(--green)'}">${fmt(rem)}</strong></div>`;}).join('')||'<div class="empty"><div class="empty-text">No outstanding loans</div></div>';
   document.getElementById('report-savings-position').innerHTML=savingsData.map(x=>{const pct=x.target?Math.min(100,Number(x.saved||0)/Number(x.target)*100):0;return`<div class="breakdown-row"><div class="breakdown-head"><span>${escapeHtml(x.name)}</span><strong>${fmt(x.saved||0)} / ${fmt(x.target||0)}</strong></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div></div>`;}).join('')||'<div class="empty"><div class="empty-text">No savings goals</div></div>';
   const tx=[
     ...incomeData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Income',desc:x.source,type:'Income',amount:x.amount,positive:true})),
@@ -4806,30 +5005,34 @@ window.editMomTxn = function(id) {
 
 window.editLoan = function(id) {
   const r=loanData.find(x=>x.id===id); if(!r) return;
-  const outstanding=Math.max(0,Number(r.amount||0)-Number(r.paidBack||0));
-  openFormModal({ icon:'🧾', title:'Edit Loan Account', subtitle:'Update the loan agreement and ledger setup.',
-    notice:`Paid to date: ${fmt(r.paidBack||0)} · Outstanding: ${fmt(outstanding)}. Repayments are protected and can only be added with the Payment button.`,
+  const outstanding=loanOutstandingBalance(r);
+  const totals=loanAdjustmentTotals(r.id);
+  const settled=loanSettledTotal(r);
+  openFormModal({ icon:'🧾', title:'Edit Loan Account', subtitle:'Update the loan agreement and use the breakdown above to record every amount.',
+    notice:`Current balance: ${fmt(outstanding)} · Actual payments: ${fmt(r.paidBack||0)} · Credits/used: ${fmt(totals.credit)}. Use + Borrowed, − Credit, or + Add Payment instead of writing transactions in Notes.`,
+    contentHtml:loanStatementHtml(r,true),
     fields:[
     {name:'direction',label:'Loan Classification',type:'select',required:true,value:r.direction,options:[{value:'lent',label:'💚 Receivable — I lent money'},{value:'owe',label:'🔴 Payable — I borrowed money'}]},
     {name:'person',label:'Person or Entity',type:'text',required:true,value:r.person||''},
-    {name:'amount',label:'Original Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount},
+    {name:'amount',label:'Original Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount,helper:totals.increase?`Additional borrowed amounts (${fmt(totals.increase)}) are kept separately in the breakdown.`:''},
     {name:'openingAccount',label:'Opening Ledger Account',type:'select',required:true,value:loanOpeningAccount(r),options:[{value:'none',label:'Do not adjust an account'},{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}]},
     {name:'date',label:'Loan Date',type:'date',required:true,value:r.date},
     {name:'dueDate',label:'Next Due Date',type:'date',value:r.dueDate||''},
     {name:'installment',label:'Expected Installment (GYD)',type:'number',min:0,step:'0.01',value:r.installment||0},
     {name:'autoPay',label:'Automatic Bank Payment',type:'select',required:true,value:r.autoPay?'yes':'no',options:[{value:'yes',label:'Yes — deduct every due date'},{value:'no',label:'No — update manually'}],visible:v=>v.direction==='owe'},
-    {name:'notes',label:'Notes',type:'textarea',value:r.notes||'',wide:true}
+    {name:'notes',label:'General Loan Notes',type:'textarea',value:r.notes||'',wide:true,helper:'Use Notes only for general information. Put individual borrowing, credits, and payments in the breakdown above.'}
   ], onSubmit: async v => {
-    if(Number(r.paidBack||0)>Number(v.amount)){showModalError(`Original amount cannot be lower than the ${fmt(r.paidBack||0)} already paid.`);return false;}
-    if(v.direction!==r.direction&&Number(r.paidBack||0)>0){showModalError('The loan classification cannot change after payments have been posted. Create a new loan account instead.');return false;}
-    const fullyPaid=Number(r.paidBack||0)>=Number(v.amount);
+    const principalAfter=Number(v.amount)+totals.increase;
+    if(principalAfter + .001 < settled){showModalError(`Original amount is too low. With the ${fmt(totals.increase)} additional borrowed, total principal must cover the ${fmt(settled)} already credited/paid.`);return false;}
+    if(v.direction!==r.direction&&(loanHasBreakdownActivity(r.id)||Number(r.paidBack||0)>0)){showModalError('The loan classification cannot change after breakdown entries or payments have been posted. Create a new loan account instead.');return false;}
+    const fullyPaid=(principalAfter-settled)<=.001;
     const autoPay=!fullyPaid&&v.direction==='owe'&&v.autoPay==='yes';
     if(autoPay&&(!v.dueDate||!Number(v.installment))){showModalError('Automatic payment requires a due date and monthly installment.');return false;}
     const openingLinks=await syncLoanOpeningLedger(id,r,{direction:v.direction,person:v.person,amount:Number(v.amount),date:v.date,account:v.openingAccount});
     const changes={direction:v.direction,person:v.person,amount:Number(v.amount),date:v.date,dueDate:fullyPaid?'':v.dueDate,installment:Number(v.installment||0),autoPay,notes:v.notes,...openingLinks};
     const ok=await update('loans',id,changes); if(!ok)return false;
     loanData=loanData.map(x=>x.id===id?{...x,...changes}:x);
-    renderLoans(); renderBank(); renderCash(); renderDashboard(); toast('Loan account updated ✓');
+    renderLoans(); renderBank(); renderCash(); renderDashboard(); renderCalendar(); renderReports(); toast('Loan account updated ✓');
   }});
 };
 
