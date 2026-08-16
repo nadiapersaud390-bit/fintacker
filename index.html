@@ -2883,7 +2883,7 @@ function renderExpenses() {
            <div style="margin-top:6px;padding:8px;background:var(--surface);border-radius:7px;border:1px solid var(--border);">
              ${items.map(it=>`<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:3px 0;border-bottom:1px solid rgba(37,42,58,0.4);">
                <span style="color:var(--text)">${it.name||'Item'}</span>
-               <span style="color:var(--yellow);font-weight:600;">${fmt(it.amount)}</span>
+               <span style="color:var(--yellow);font-weight:600;">${Number(it.amount||0)>0?fmt(it.amount):'—'}</span>
              </div>`).join('')}
              <div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:4px 0 0;font-weight:700;">
                <span style="color:var(--muted)">Total</span>
@@ -4437,7 +4437,7 @@ window.closeFormModal = function() {
 
 // ======= CLOSED ADD FORMS =======
 const standardFrequencies = [
-  {value:'',label:'One-time'}, {value:'weekly',label:'Weekly'},
+  {value:'once',label:'One-time'}, {value:'weekly',label:'Weekly'},
   {value:'fortnightly',label:'Fortnightly'}, {value:'monthly',label:'Monthly'},
   {value:'3months',label:'Every 3 Months'}, {value:'yearly',label:'Yearly'}
 ];
@@ -4450,21 +4450,31 @@ function setLegacyField(id, value) {
 }
 
 function expenseItemsToText(items=[]) {
-  return items.map(item => `${item.name || 'Item'} | ${Number(item.amount || 0).toFixed(2)}`).join('\n');
+  return items.map(item => Number(item.amount||0) > 0
+    ? `${item.name || 'Item'} | ${Number(item.amount).toFixed(2)}`
+    : `${item.name || 'Item'}`).join('\n');
 }
 
 function parseExpenseItemsText(textValue, expenseAmount) {
   const lines = String(textValue || '').split('\n').map(line=>line.trim()).filter(Boolean);
+  let allHaveAmounts = lines.length > 0;
   const items = lines.map((line, index) => {
     const separator = line.lastIndexOf('|');
-    if (separator < 1) throw new Error(`Item ${index+1} must use this format: Item name | amount`);
+    if (separator < 1) {
+      allHaveAmounts = false;
+      return {name: line, amount: 0};
+    }
     const name = line.slice(0, separator).trim();
-    const amount = Number(line.slice(separator+1).replace(/,/g,'').trim());
-    if (!name || !Number.isFinite(amount) || amount <= 0) throw new Error(`Item ${index+1} needs a name and a valid amount.`);
+    const rawAmount = line.slice(separator+1).replace(/,/g,'').trim();
+    const amount = Number(rawAmount);
+    if (!name) throw new Error(`Item ${index+1} needs a name.`);
+    if (!rawAmount || !Number.isFinite(amount) || amount < 0) throw new Error(`Item ${index+1} has an invalid amount.`);
     return {name, amount};
   });
-  const total = items.reduce((sum,item)=>sum+item.amount,0);
-  if (items.length && Math.abs(total-Number(expenseAmount||0)) > .01) throw new Error(`Itemized amounts total ${fmt(total)} and must equal the expense amount.`);
+  const total = items.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  if (allHaveAmounts && items.length && Math.abs(total-Number(expenseAmount||0)) > .01) {
+    throw new Error(`Itemized amounts total ${fmt(total)} and must equal the expense amount.`);
+  }
   return items;
 }
 
@@ -4502,9 +4512,9 @@ window.openAddBankModal = function(prefill={}) {
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this transaction for?',wide:true},
     {name:'category',label:'Category',type:'select',required:true,value:prefill.category||'Other',options:['Salary/Pay','Car Installment','Insurance','Rent','Groceries','Food','Internet','Pets','Mother','Savings Transfer','Business','Loan Payment','Other']},
     {name:'date',label:'Transaction Date',type:'date',required:true,value:prefill.date||today()},
-    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'',options:standardFrequencies}
+    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'once',options:standardFrequencies}
   ],onSubmit:async values=>{
-    setLegacyField('b-type',values.type);setLegacyField('b-amount',values.amount);setLegacyField('b-desc',values.description);setLegacyField('b-cat',values.category);setLegacyField('b-date',values.date);setLegacyField('b-recurring',values.recurring);
+    setLegacyField('b-type',values.type);setLegacyField('b-amount',values.amount);setLegacyField('b-desc',values.description);setLegacyField('b-cat',values.category);setLegacyField('b-date',values.date);setLegacyField('b-recurring',values.recurring==='once'?'':values.recurring);
     await addBank();
   }});
 };
@@ -4543,14 +4553,14 @@ window.openAddExpenseModal = function(prefill={}) {
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this for?',wide:true},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
     {name:'date',label:'Expense Date',type:'date',required:true,value:prefill.date||today()},
-    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'',options:standardFrequencies},
+    {name:'recurring',label:'Frequency',type:'select',required:true,value:prefill.recurring||'once',options:standardFrequencies},
     {name:'paid',label:'Payment Status',type:'select',required:true,value:prefill.paid||'paid',options:[{value:'paid',label:'Paid'},{value:'unpaid',label:'Not Paid Yet'}]},
     {name:'paidVia',label:'Paid From',type:'select',required:true,value:prefill.paidVia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],showWhen:{field:'paid',equals:'paid'}},
     {name:'dueDate',label:'Due Date',type:'date',value:prefill.dueDate||''},
-    {name:'items',label:'Itemized Breakdown',type:'textarea',value:expenseItemsToText(prefill.items),placeholder:'One item per line, for example:\nGroceries | 3500\nDelivery | 500',helper:'Optional. Itemized amounts must equal the expense total.',wide:true}
+    {name:'items',label:'Itemized Breakdown',type:'textarea',value:expenseItemsToText(prefill.items),placeholder:'One item per line, for example:\nGroceries | 3500\nDelivery | 500',helper:'Optional. Enter item names only, or use Item name | amount. If every line has an amount, the total must match the expense.',wide:true}
   ],onSubmit:async values=>{
     const items = parseExpenseItemsText(values.items,values.amount);
-    setLegacyField('e-cat',values.category);setLegacyField('e-desc',values.description);setLegacyField('e-amount',values.amount);setLegacyField('e-date',values.date);setLegacyField('e-recurring',values.recurring);setLegacyField('e-paid',values.paid);setLegacyField('e-payvia',values.paidVia||'bank');setLegacyField('e-duedate',values.dueDate);
+    setLegacyField('e-cat',values.category);setLegacyField('e-desc',values.description);setLegacyField('e-amount',values.amount);setLegacyField('e-date',values.date);setLegacyField('e-recurring',values.recurring==='once'?'':values.recurring);setLegacyField('e-paid',values.paid);setLegacyField('e-payvia',values.paidVia||'bank');setLegacyField('e-duedate',values.dueDate);
     loadExpenseItemsIntoLegacy(items);
     await addExpense();
   }});
@@ -4722,18 +4732,11 @@ window.editExpenseModal = function(id) {
     {name:'recurring',label:'Recurring Schedule',type:'select',value:r.recurring||'',options:recurringOptions},
     {name:'paid',label:'Payment Status',type:'select',required:true,value:r.paid||'unpaid',options:[{value:'unpaid',label:'⏳ Unpaid'},{value:'paid',label:'✅ Paid'}]},
     {name:'paidVia',label:'Paid From',type:'select',required:true,value:r.paidVia||'bank',options:[{value:'bank',label:'🏦 Bank'},{value:'cash',label:'💵 Cash in Hand'}],showWhen:{field:'paid',equals:'paid'}},
-    {name:'itemsText',label:'Itemized Breakdown',type:'textarea',value:(r.items||[]).map(item=>`${item.name||'Item'} | ${Number(item.amount||0)}`).join('\n'),wide:true,helper:'Use one item per line in this format: Item name | amount'}
+    {name:'itemsText',label:'Itemized Breakdown',type:'textarea',value:expenseItemsToText(r.items||[]),wide:true,helper:'Optional. Enter item names only, or use Item name | amount.'}
   ], onSubmit: async v => {
-    const items=[];
-    if(v.itemsText){
-      for(const line of v.itemsText.split(/\n+/).map(x=>x.trim()).filter(Boolean)){
-        const parts=line.split('|');
-        if(parts.length<2){showModalError('Each itemized line must use: Item name | amount');return false;}
-        const amount=Number(parts.pop().trim()); const name=parts.join('|').trim();
-        if(!name||!Number.isFinite(amount)||amount<0){showModalError('Check the itemized breakdown. Every line needs a name and valid amount.');return false;}
-        items.push({name,amount});
-      }
-    }
+    let items=[];
+    try { items=parseExpenseItemsText(v.itemsText,v.amount); }
+    catch(error) { showModalError(error.message); return false; }
     const oldPaid=r.paid||'unpaid', newPaid=v.paid;
     const oldVia=r.paidVia||'bank', newVia=v.paidVia||oldVia;
     let bankTxnId=r.bankTxnId||null, cashTxnId=r.cashTxnId||null;
