@@ -389,8 +389,11 @@
     animation: modalPopIn .22s cubic-bezier(.2,.8,.2,1);
   }
   .modal-panel.modal-sm { width: min(460px, 100%); }
+  #form-modal-form {
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;
+  }
   .modal-header {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: 0 0 auto;
     padding: 21px 22px 18px; border-bottom: 1px solid var(--border);
     background: linear-gradient(135deg, rgba(108,99,255,.12), rgba(0,212,170,.04));
   }
@@ -408,7 +411,7 @@
     cursor: pointer; font-size: 1rem; transition: .15s ease;
   }
   .modal-close:hover { color: var(--text); border-color: var(--muted); transform: translateY(-1px); }
-  .modal-body { padding: 22px; overflow-y: auto; }
+  .modal-body { padding: 22px; overflow-y: auto; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
   .modal-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 15px; }
   .modal-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .modal-field.wide { grid-column: 1 / -1; }
@@ -434,10 +437,12 @@
   }
   .modal-error.show { display: block; }
   .modal-footer {
-    display: flex; justify-content: flex-end; gap: 9px; padding: 16px 22px 20px;
-    border-top: 1px solid var(--border); background: rgba(13,15,20,.28);
+    display: flex; justify-content: flex-end; gap: 9px; padding: 16px 22px 20px; flex: 0 0 auto;
+    border-top: 1px solid var(--border); background: rgba(13,15,20,.96);
+    position: sticky; bottom: 0; z-index: 3;
+    box-shadow: 0 -10px 24px rgba(0,0,0,.16);
   }
-  .btn-modal-save { min-width: 132px; }
+  .btn-modal-save { min-width: 150px; font-weight: 750; }
   .btn:disabled { opacity: .6; cursor: not-allowed; transform: none !important; }
   .confirm-copy { color: #c3c7d3; font-size: .89rem; line-height: 1.6; }
   .confirm-highlight { color: var(--text); font-weight: 650; }
@@ -4491,7 +4496,7 @@ window.openAddReminderModal = function(prefill={}) {
 };
 
 window.openAddBankModal = function(prefill={}) {
-  openFormModal({icon:'🏦',title:'Add Bank Transaction',subtitle:'Post a deposit or withdrawal to the Bank ledger.',submitLabel:'Add Transaction',fields:[
+  openFormModal({icon:'🏦',title:'Add Bank Transaction',subtitle:'Post a deposit or withdrawal to the Bank ledger.',submitLabel:'Save Transaction',fields:[
     {name:'type',label:'Transaction Type',type:'select',required:true,value:prefill.type||'deposit',options:[{value:'deposit',label:'Deposit — Money In'},{value:'withdrawal',label:'Withdrawal — Money Out'}]},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this transaction for?',wide:true},
@@ -4505,7 +4510,7 @@ window.openAddBankModal = function(prefill={}) {
 };
 
 window.openAddCashModal = function(prefill={}) {
-  openFormModal({icon:'💵',title:'Add Cash Entry',subtitle:'Post money received or spent to Cash in Hand.',submitLabel:'Add Cash Entry',fields:[
+  openFormModal({icon:'💵',title:'Add Cash Entry',subtitle:'Post money received or spent to Cash in Hand.',submitLabel:'Save Cash Entry',fields:[
     {name:'type',label:'Movement',type:'select',required:true,value:prefill.type||'in',options:[{value:'in',label:'Cash In — Received'},{value:'out',label:'Cash Out — Spent'}]},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What was the cash movement for?',wide:true},
@@ -4517,7 +4522,7 @@ window.openAddCashModal = function(prefill={}) {
 };
 
 window.openAddIncomeModal = function(prefill={}) {
-  openFormModal({icon:'💰',title:'Add Income',subtitle:'Record the income and post it to the account that received it.',submitLabel:'Log Income',fields:[
+  openFormModal({icon:'💰',title:'Add Income',subtitle:'Record the income and post it to the account that received it.',submitLabel:'Save Income',fields:[
     {name:'source',label:'Income Source',type:'text',required:true,value:prefill.source||'',placeholder:'e.g. Main Job, Freelance',wide:true},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
     {name:'payvia',label:'Received Into',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}]},
@@ -4533,7 +4538,7 @@ window.openAddIncomeModal = function(prefill={}) {
 };
 
 window.openAddExpenseModal = function(prefill={}) {
-  openFormModal({icon:'🧾',title:'Add Expense',subtitle:'Record the expense, payment status, and the account it affects.',submitLabel:'Add Expense',notice:'Paid expenses are deducted immediately from the selected Bank or Cash account. Unpaid expenses remain outstanding until marked paid.',fields:[
+  openFormModal({icon:'🧾',title:'Add Expense',subtitle:'Record the expense, payment status, and the account it affects.',submitLabel:'Save Expense',notice:'Paid expenses are deducted immediately from the selected Bank or Cash account. Unpaid expenses remain outstanding until marked paid.',fields:[
     {name:'category',label:'Category',type:'select',required:true,value:prefill.category||'Food',options:addExpenseCategories},
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'What is this for?',wide:true},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
@@ -4552,7 +4557,7 @@ window.openAddExpenseModal = function(prefill={}) {
 };
 
 window.openAddLoanModal = function(prefill={}) {
-  openFormModal({icon:'🤝',title:'Open a New Loan Account',subtitle:'Set up the principal, repayment terms, and account-linked opening entries.',submitLabel:'Create Loan Account',notice:'The opening account controls where the principal is posted. Each repayment can later be recorded separately from Bank or Cash in Hand.',fields:[
+  openFormModal({icon:'🤝',title:'Open a New Loan Account',subtitle:'Set up the principal, repayment terms, and account-linked opening entries.',submitLabel:'Save Loan Account',notice:'The opening account controls where the principal is posted. Each repayment can later be recorded separately from Bank or Cash in Hand.',fields:[
     {name:'direction',label:'Loan Classification',type:'select',required:true,value:prefill.direction||'lent',options:[{value:'lent',label:'Receivable — I lent money'},{value:'owe',label:'Payable — I borrowed money'}]},
     {name:'person',label:'Borrower / Lender',type:'text',required:true,value:prefill.person||'',placeholder:'Person or entity name'},
     {name:'amount',label:'Original Principal (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
@@ -4573,7 +4578,7 @@ window.openAddLoanModal = function(prefill={}) {
 };
 
 window.openAddSavingsModal = function(prefill={}) {
-  openFormModal({icon:'🎯',title:'Create Savings Goal',subtitle:'Define the target and starting balance for a new savings goal.',submitLabel:'Create Goal',notice:'Any amount already saved is posted as a linked withdrawal from the Bank account.',fields:[
+  openFormModal({icon:'🎯',title:'Create Savings Goal',subtitle:'Define the target and starting balance for a new savings goal.',submitLabel:'Save Goal',notice:'Any amount already saved is posted as a linked withdrawal from the Bank account.',fields:[
     {name:'name',label:'Goal Name',type:'text',required:true,value:prefill.name||'',placeholder:'e.g. Travel, Surgery',wide:true},
     {name:'target',label:'Target Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.target||'',placeholder:'0.00'},
     {name:'saved',label:'Already Saved (GYD)',type:'number',min:0,step:'0.01',value:prefill.saved||'',placeholder:'0.00'},
@@ -4591,7 +4596,7 @@ window.openContributionModal = function(goalId) {
   const goal = savingsData.find(x=>x.id===goalId); if (!goal) return;
   const remaining = Math.max(0,Number(goal.target||0)-Number(goal.saved||0));
   if (remaining<=0) { toast('This savings goal is already complete.'); return; }
-  openFormModal({icon:'💵',title:'Add Savings Contribution',subtitle:`Record a new contribution to ${goal.name}.`,submitLabel:'Add Contribution',notice:`Current balance: ${fmt(goal.saved||0)} · Remaining: ${fmt(remaining)}. The Bank ledger will be updated automatically.`,fields:[
+  openFormModal({icon:'💵',title:'Add Savings Contribution',subtitle:`Record a new contribution to ${goal.name}.`,submitLabel:'Save Contribution',notice:`Current balance: ${fmt(goal.saved||0)} · Remaining: ${fmt(remaining)}. The Bank ledger will be updated automatically.`,fields:[
     {name:'amount',label:'Contribution Amount (GYD)',type:'number',required:true,min:.01,max:remaining,step:'0.01',value:'',placeholder:'0.00'},
     {name:'date',label:'Contribution Date',type:'date',required:true,value:today()},
     {name:'notes',label:'Notes',type:'textarea',value:'',placeholder:'e.g. Monthly top-up',wide:true}
@@ -4599,7 +4604,7 @@ window.openContributionModal = function(goalId) {
 };
 
 window.openAddBusinessModal = function(prefill={}) {
-  openFormModal({icon:'📈',title:'Add Business Entry',subtitle:'Record business revenue or a business cost.',submitLabel:'Add Entry',fields:[
+  openFormModal({icon:'📈',title:'Add Business Entry',subtitle:'Record business revenue or a business cost.',submitLabel:'Save Entry',fields:[
     {name:'type',label:'Entry Type',type:'select',required:true,value:prefill.type||'revenue',options:[{value:'revenue',label:'Revenue / Sale'},{value:'cost',label:'Cost / Expense'}]},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
     {name:'description',label:'Description',type:'text',value:prefill.desc||'',placeholder:'Product, service, or cost',wide:true},
@@ -4612,7 +4617,7 @@ window.openAddBusinessModal = function(prefill={}) {
 };
 
 window.openAddMomModal = function(prefill={}) {
-  openFormModal({icon:'👩',title:'Add Mom’s Transaction',subtitle:'Record money received from Mom or a purchase made for her.',submitLabel:'Add Transaction',notice:'Money received is added to Bank. Purchases are deducted from the selected Bank or Cash account.',fields:[
+  openFormModal({icon:'👩',title:'Add Mom’s Transaction',subtitle:'Record money received from Mom or a purchase made for her.',submitLabel:'Save Transaction',notice:'Money received is added to Bank. Purchases are deducted from the selected Bank or Cash account.',fields:[
     {name:'type',label:'Transaction Type',type:'select',required:true,value:prefill.type||'in',options:[{value:'in',label:'Mom added money'},{value:'out',label:'Bought something for Mom'}]},
     {name:'payvia',label:'Purchase Paid From',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}],showWhen:{field:'type',equals:'out'}},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
