@@ -724,7 +724,8 @@
         <div class="stat-card">
           <div class="stat-label">Monthly Income</div>
           <div class="stat-value green" id="dash-income">GYD $0</div>
-          <div class="stat-sub">This month</div>
+          <div class="stat-sub">Received this month</div>
+          <div class="stat-sub" id="dash-income-pending" style="color:var(--yellow);margin-top:3px;">Pending to collect: GYD $0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Paid Expenses (Month)</div>
@@ -1175,18 +1176,23 @@
     <!-- ===== INCOME ===== -->
     <div id="page-income" class="page">
       <div class="feature-title-row">
-        <div><div class="page-title" style="margin-bottom:5px;">Income</div><div class="page-description">Capture income and post it to the correct Bank or Cash account.</div></div>
+        <div><div class="page-title" style="margin-bottom:5px;">Income</div><div class="page-description">Track income already received and money you are still waiting to collect.</div></div>
         <button class="btn btn-primary" onclick="openAddIncomeModal()">＋ Add Income</button>
       </div>
 
-      <div class="grid-3 mb24">
+      <div class="grid-4 mb24">
         <div class="stat-card">
-          <div class="stat-label">This Month</div>
+          <div class="stat-label">Received This Month</div>
           <div class="stat-value green" id="inc-month">GYD $0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">This Year</div>
+          <div class="stat-label">Received This Year</div>
           <div class="stat-value green" id="inc-year">GYD $0</div>
+        </div>
+        <div class="stat-card" style="border-color:rgba(245,158,11,.32);">
+          <div class="stat-label">⏳ Pending to Collect</div>
+          <div class="stat-value yellow" id="inc-pending">GYD $0</div>
+          <div class="stat-sub" id="inc-pending-count">0 pending payments</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Active Sources</div>
@@ -1206,7 +1212,14 @@
             <input type="number" id="i-amount" placeholder="0.00"/>
           </div>
           <div class="form-group">
-            <label>Paid via</label>
+            <label>Status</label>
+            <select id="i-status" onchange="toggleIncomeDeposit()">
+              <option value="received" selected>Received</option>
+              <option value="pending">Pending to Collect</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Received Into</label>
             <select id="i-payvia" onchange="toggleIncomeDeposit()">
               <option value="bank">Bank Transfer</option>
               <option value="cash">Cash in Hand</option>
@@ -1228,7 +1241,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Date Received</label>
+            <label>Expected / Received Date</label>
             <input type="date" id="i-date"/>
           </div>
           <div class="form-group">
@@ -1246,7 +1259,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Paid via</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
+            <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Status</th><th>Received Into</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
             <tbody id="income-table"></tbody>
           </table>
         </div>
@@ -2492,11 +2505,11 @@ window.quickAddRecurring = async function(source, lastId, nextDate) {
     toast(entry.paid==='paid' ? 'Recurring expense posted and deducted ✓' : 'Recurring expense added as Unpaid ✓');
   } else if (source === 'income') {
     const last = incomeData.find(x=>x.id===lastId); if(!last) return;
-    const entry = {source:last.source, amount:last.amount, frequency:last.frequency, date:nextDate, notes:last.notes};
+    const entry = {source:last.source, amount:last.amount, frequency:last.frequency, date:nextDate, notes:last.notes, status:'pending', payvia:'', depositToBank:0, autoRecurring:true};
     const id = await save('income', entry);
-    incomeData.push({id, ...entry});
-    renderIncome();
-    toast('Recurring income added ✓');
+    if (id) incomeData.push({id, ...entry});
+    renderIncome(); renderCalendar();
+    toast('Recurring income added as Pending to Collect ✓');
   }
   renderDashboard();
 };
@@ -2619,11 +2632,42 @@ function renderBank() {
 }
 
 // ======= INCOME =======
+function incomeStatus(row) {
+  // Older records were created before Pending Income existed, so they are received by default.
+  return row?.status === 'pending' ? 'pending' : 'received';
+}
+function isIncomeReceived(row) { return incomeStatus(row) === 'received'; }
+
 window.toggleIncomeDeposit = function() {
+  const status = document.getElementById('i-status')?.value || 'received';
   const via = document.getElementById('i-payvia').value;
-  document.getElementById('i-deposit-group').style.display = via === 'cash' ? '' : 'none';
-  if (via === 'bank') document.getElementById('i-deposit').value = '';
+  const depositGroup = document.getElementById('i-deposit-group');
+  if (depositGroup) depositGroup.style.display = status === 'received' && via === 'cash' ? '' : 'none';
+  if (status !== 'received' || via === 'bank') document.getElementById('i-deposit').value = '';
 };
+
+async function postIncomeToAccounts({source, amount, date, notes='', payvia='bank', depositToBank=0, incomeId=null}) {
+  const links = {bankTxnId:null, cashTxnId:null, cashDepositTxnId:null, cashToBankTxnId:null};
+  if (payvia === 'bank') {
+    const bankEntry = {type:'deposit', category:'Income', desc: source, amount, date, auto:false, linkType:'income', linkId:incomeId, notes:'From income: ' + source};
+    const bid = await save('bankTransactions', bankEntry);
+    if (bid) { bankData.push({id:bid, ...bankEntry}); links.bankTxnId = bid; }
+  } else if (payvia === 'cash') {
+    const cashIn = {type:'in', desc:'Income: ' + source, amount, date, notes, auto:false, linkType:'income', linkId:incomeId};
+    const cid = await save('cashTransactions', cashIn);
+    if (cid) { cashData.push({id:cid, ...cashIn}); links.cashTxnId = cid; }
+    const depositAmt = Number(depositToBank||0);
+    if (depositAmt > 0) {
+      const cashOut = {type:'out', desc:'Deposited to bank', amount:depositAmt, date, notes:'From income: ' + source, auto:false, linkType:'incomeDeposit', linkId:incomeId};
+      const cod = await save('cashTransactions', cashOut);
+      if (cod) { cashData.push({id:cod, ...cashOut}); links.cashToBankTxnId = cod; }
+      const bankEntry = {type:'deposit', category:'Income', desc:source + ' (cash deposit)', amount:depositAmt, date, auto:false, linkType:'incomeDeposit', linkId:incomeId, notes:'Cash deposit from income'};
+      const bid = await save('bankTransactions', bankEntry);
+      if (bid) { bankData.push({id:bid, ...bankEntry}); links.cashDepositTxnId = bid; }
+    }
+  }
+  return links;
+}
 
 window.addIncome = async function() {
   const source = document.getElementById('i-source').value.trim();
@@ -2631,84 +2675,127 @@ window.addIncome = async function() {
   const freq = document.getElementById('i-freq').value;
   const date = document.getElementById('i-date').value;
   const notes = document.getElementById('i-notes').value;
+  const status = document.getElementById('i-status')?.value || 'received';
   const payvia = document.getElementById('i-payvia').value;
   const depositAmt = parseFloat(document.getElementById('i-deposit').value) || 0;
   if (!source || !amount || !date) { toast('Fill source, amount, date', 'error'); return; }
+  if (status === 'received' && payvia === 'cash' && depositAmt > amount) { toast('Bank deposit cannot exceed the income amount', 'error'); return; }
 
-  const entry = {source, amount, frequency: freq, date, notes, payvia};
-  if (payvia === 'cash') entry.depositToBank = depositAmt;
-
+  const entry = {
+    source, amount, frequency:freq, date, notes, status,
+    payvia: status === 'received' ? payvia : '',
+    depositToBank: status === 'received' && payvia === 'cash' ? depositAmt : 0
+  };
   const id = await save('income', entry);
-  incomeData.push({id, ...entry});
+  if (!id) return;
+  let savedEntry = {id, ...entry};
 
-  if (payvia === 'bank') {
-    // Auto-create bank deposit for the full amount
-    const bankEntry = {type:'deposit', category:'Income', desc: source, amount, date, auto: false, notes: 'From income: ' + source};
-    const bid = await save('bankTransactions', bankEntry);
-    bankData.push({id: bid, ...bankEntry});
-  } else if (payvia === 'cash') {
-    // Add full amount as cash in
-    const cashIn = {type:'in', desc: 'Income: ' + source, amount, date, notes};
-    const cid = await save('cashTransactions', cashIn);
-    cashData.push({id: cid, ...cashIn});
-    // If some was deposited to bank, create cash-out + bank deposit
-    if (depositAmt > 0) {
-      const cashOut = {type:'out', desc: 'Deposited to bank', amount: depositAmt, date, notes: 'From income: ' + source};
-      const cod = await save('cashTransactions', cashOut);
-      cashData.push({id: cod, ...cashOut});
-      const bankEntry = {type:'deposit', category:'Income', desc: source + ' (cash deposit)', amount: depositAmt, date, auto: false, notes: 'Cash deposit from income'};
-      const bid = await save('bankTransactions', bankEntry);
-      bankData.push({id: bid, ...bankEntry});
-    }
+  if (status === 'received') {
+    const links = await postIncomeToAccounts({source, amount, date, notes, payvia, depositToBank:depositAmt, incomeId:id});
+    await update('income', id, links);
+    savedEntry = {...savedEntry, ...links};
   }
+  incomeData.push(savedEntry);
 
-  renderIncome(); renderDashboard(); renderBank(); renderCash();
+  renderIncome(); renderDashboard(); renderBank(); renderCash(); renderCalendar(); renderReports();
   document.getElementById('i-source').value = '';
   document.getElementById('i-amount').value = '';
   document.getElementById('i-deposit').value = '';
   document.getElementById('i-notes').value = '';
-  toast('Income logged ✓');
+  if (document.getElementById('i-status')) document.getElementById('i-status').value = 'received';
+  toast(status === 'pending' ? 'Pending income saved — not added to Bank/Cash yet ✓' : 'Income received and posted ✓');
 };
+
+window.markIncomeReceived = function(id) {
+  const r = incomeData.find(x=>x.id===id); if (!r || isIncomeReceived(r)) return;
+  openFormModal({
+    icon:'✅', title:'Mark Income as Received',
+    subtitle:'Post this pending income to Bank or Cash only when you actually collect it.',
+    submitLabel:'Mark Received',
+    notice:`Pending amount: ${fmt(r.amount)}. This will now increase the selected account balance.`,
+    fields:[
+      {name:'source',label:'Income Source',type:'text',value:r.source||'',disabled:true,wide:true},
+      {name:'amount',label:'Amount Received (GYD)',type:'number',required:true,min:.01,step:'0.01',value:r.amount},
+      {name:'payvia',label:'Received Into',type:'select',required:true,value:'bank',options:[{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}]},
+      {name:'depositToBank',label:'Cash Deposited to Bank (GYD)',type:'number',min:0,step:'0.01',value:'',placeholder:'0.00',showWhen:{field:'payvia',equals:'cash'},helper:'Leave blank if all of the cash remains in hand.'},
+      {name:'date',label:'Date Received',type:'date',required:true,value:today()},
+      {name:'notes',label:'Notes',type:'textarea',value:r.notes||'',wide:true}
+    ],
+    onSubmit: async v => {
+      const amount = Number(v.amount);
+      const depositToBank = v.payvia==='cash' ? Number(v.depositToBank||0) : 0;
+      if (depositToBank > amount) { showModalError('The amount deposited to Bank cannot exceed the amount received.'); return false; }
+      const links = await postIncomeToAccounts({source:r.source, amount, date:v.date, notes:v.notes, payvia:v.payvia, depositToBank, incomeId:id});
+      const changes = {
+        status:'received', amount, payvia:v.payvia, depositToBank,
+        expectedDate:r.expectedDate || r.date, date:v.date, notes:v.notes, ...links
+      };
+      await update('income',id,changes);
+      incomeData = incomeData.map(x=>x.id===id?{...x,...changes}:x);
+      renderIncome(); renderDashboard(); renderBank(); renderCash(); renderCalendar(); renderReports();
+      toast('Income marked received and posted ✓');
+    }
+  });
+};
+
 window.deleteIncome = async function(id) {
-  if (!(await confirmAction({title:'Delete income record?', message:'The income record will be removed. Related Bank or Cash entries are not changed automatically.'}))) return;
+  const r = incomeData.find(x=>x.id===id);
+  const warning = r && isIncomeReceived(r)
+    ? 'The income record will be removed. Any related Bank or Cash ledger entries are not changed automatically.'
+    : 'The pending income record will be removed.';
+  if (!(await confirmAction({title:'Delete income record?', message:warning}))) return;
   await remove('income', id);
   incomeData = incomeData.filter(x => x.id !== id);
-  renderIncome(); renderDashboard();
+  renderIncome(); renderDashboard(); renderCalendar(); renderReports();
   toast('Deleted');
 };
 window.duplicateIncome = function(id) {
   const r = incomeData.find(x => x.id === id); if (!r) return;
-  openAddIncomeModal({...r, date:today()});
+  openAddIncomeModal({...r, date:today(), status:'pending'});
 };
 function renderIncome() {
-  const now = new Date();
-  const thisMonth = incomeData.filter(x => inPeriod(x.date,'month')).reduce((s,x)=>s+x.amount,0);
-  const thisYear = incomeData.filter(x => inPeriod(x.date,'year')).reduce((s,x)=>s+x.amount,0);
+  const received = incomeData.filter(isIncomeReceived);
+  const pending = incomeData.filter(x=>incomeStatus(x)==='pending');
+  const thisMonth = received.filter(x => inPeriod(x.date,'month')).reduce((s,x)=>s+Number(x.amount||0),0);
+  const thisYear = received.filter(x => inPeriod(x.date,'year')).reduce((s,x)=>s+Number(x.amount||0),0);
+  const pendingTotal = pending.reduce((s,x)=>s+Number(x.amount||0),0);
   document.getElementById('inc-month').textContent = fmt(thisMonth);
   document.getElementById('inc-year').textContent = fmt(thisYear);
-  document.getElementById('inc-sources').textContent = [...new Set(incomeData.map(x=>x.source))].length;
-  const sorted = [...incomeData].sort((a,b) => a.date<b.date?1:-1);
+  document.getElementById('inc-pending').textContent = fmt(pendingTotal);
+  document.getElementById('inc-pending-count').textContent = `${pending.length} pending payment${pending.length===1?'':'s'}`;
+  document.getElementById('inc-sources').textContent = [...new Set(incomeData.map(x=>x.source).filter(Boolean))].length;
+  const sorted = [...incomeData].sort((a,b) => (a.date||'')<(b.date||'')?1:-1);
   const iSearch = (document.getElementById('search-income')?.value || '').toLowerCase();
-  const iFiltered = sorted.filter(r => !iSearch || (r.source||'').toLowerCase().includes(iSearch) || String(r.amount).includes(iSearch) || (r.notes||'').toLowerCase().includes(iSearch));
+  const iFiltered = sorted.filter(r => !iSearch || (r.source||'').toLowerCase().includes(iSearch) || String(r.amount).includes(iSearch) || (r.notes||'').toLowerCase().includes(iSearch) || incomeStatus(r).includes(iSearch));
   document.getElementById('income-table').innerHTML = iFiltered.map(r => {
-    const viaLabel = r.payvia === 'cash'
-      ? '💵 Cash' + (r.depositToBank > 0 ? ` (+${fmt(r.depositToBank)} to bank)` : '')
-      : '🏦 Bank';
+    const pendingRow = incomeStatus(r)==='pending';
+    const viaLabel = pendingRow ? '<span style="color:var(--muted)">— Not received yet</span>' : (r.payvia === 'cash'
+      ? '💵 Cash' + (Number(r.depositToBank||0) > 0 ? ` (+${fmt(r.depositToBank)} to bank)` : '')
+      : '🏦 Bank');
+    const statusLabel = pendingRow
+      ? '<span class="badge badge-yellow">⏳ Pending</span>'
+      : '<span class="badge badge-green">✓ Received</span>';
+    const dateLabel = pendingRow
+      ? `<span style="color:var(--yellow);font-weight:650">${r.date}</span><div style="font-size:.68rem;color:var(--muted);margin-top:2px;">Expected</div>`
+      : `${r.date}${r.expectedDate && r.expectedDate!==r.date ? `<div style="font-size:.68rem;color:var(--muted);margin-top:2px;">Expected ${r.expectedDate}</div>` : ''}`;
     return `
     <tr>
-      <td>${r.date}</td>
-      <td style="font-weight:600">${r.source}</td>
-      <td style="color:var(--green);font-weight:600">${fmt(r.amount)}</td>
+      <td>${dateLabel}</td>
+      <td style="font-weight:600">${escapeHtml(r.source||'—')}</td>
+      <td style="color:${pendingRow?'var(--yellow)':'var(--green)'};font-weight:700">${fmt(r.amount)}</td>
+      <td>${statusLabel}</td>
       <td style="font-size:0.82rem">${viaLabel}</td>
-      <td><span class="badge badge-blue">${r.frequency}</span></td>
-      <td style="color:var(--muted)">${r.notes||'—'}</td>
-      <td style="display:flex;gap:4px;">
+      <td><span class="badge badge-blue">${escapeHtml(r.frequency||'once')}</span></td>
+      <td style="color:var(--muted)">${escapeHtml(r.notes||'—')}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap;">
+        ${pendingRow ? `<button class="btn btn-success btn-xs" onclick="markIncomeReceived('${r.id}')">✓ Received</button>` : ''}
         <button class="btn btn-ghost btn-xs" onclick="duplicateIncome('${r.id}')" title="Duplicate">📋</button>
         <button class="btn btn-ghost btn-xs" onclick="editIncomeModal('${r.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="deleteIncome('${r.id}')">Del</button>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="7" class="empty"><div class="empty-icon">💰</div><div class="empty-text">No income logged yet</div></td></tr>';
+  }).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">💰</div><div class="empty-text">No income logged yet</div></td></tr>';
+  paginateTable('income-table','income');
 }
 
 // ======= EXPENSES =======
@@ -3960,9 +4047,12 @@ function renderDashboard() {
     fmt(Math.max(0,actualAvail)) + ' free  |  ' + fmt(totalSaved) + ' saved  |  ' + fmt(totalUnpaid) + ' unpaid  |  ' + fmt(momMoney) + ' Mom\'s';
 
   // ---- Monthly income & expenses ----
-  const monthInc = incomeData.filter(x=>inPeriod(x.date,'month')).reduce((s,x)=>s+x.amount,0);
+  const monthInc = incomeData.filter(x=>isIncomeReceived(x)&&inPeriod(x.date,'month')).reduce((s,x)=>s+Number(x.amount||0),0);
   const monthExp = expenseData.filter(x=>inPeriod(x.date,'month')&&x.paid==='paid').reduce((s,x)=>s+x.amount,0);
   document.getElementById('dash-income').textContent   = fmt(monthInc);
+  const pendingIncomeTotal = incomeData.filter(x=>incomeStatus(x)==='pending').reduce((s,x)=>s+Number(x.amount||0),0);
+  const pendingIncomeEl = document.getElementById('dash-income-pending');
+  if (pendingIncomeEl) pendingIncomeEl.textContent = 'Pending to collect: ' + fmt(pendingIncomeTotal);
   document.getElementById('dash-expenses').textContent = fmt(monthExp);
   document.getElementById('dash-unpaid').textContent   = unpaidCount;
 
@@ -3986,7 +4076,7 @@ function renderDashboard() {
   renderBudgetAlerts();
 
   // Recent transactions
-  const recent = [...expenseData, ...incomeData]
+  const recent = [...expenseData, ...incomeData.filter(isIncomeReceived)]
     .map(x => ({ date: x.date, desc: x.source || x.desc || x.category, category: x.source ? 'Income' : x.category, amount: x.amount, type: x.source ? 'income' : 'expense' }))
     .sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
   document.getElementById('dash-recent').innerHTML = recent.map(r => `
@@ -4018,7 +4108,7 @@ function renderDashboard() {
     const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
     months.push({ label: d.toLocaleString('default',{month:'short'}), y: d.getFullYear(), m: d.getMonth() });
   }
-  const incByM = months.map(mo => incomeData.filter(x=>new Date(x.date).getMonth()===mo.m&&new Date(x.date).getFullYear()===mo.y).reduce((s,x)=>s+x.amount,0));
+  const incByM = months.map(mo => incomeData.filter(x=>isIncomeReceived(x)&&new Date(x.date).getMonth()===mo.m&&new Date(x.date).getFullYear()===mo.y).reduce((s,x)=>s+Number(x.amount||0),0));
   const expByM = months.map(mo => expenseData.filter(x=>new Date(x.date).getMonth()===mo.m&&new Date(x.date).getFullYear()===mo.y).reduce((s,x)=>s+x.amount,0));
   if (flowChart) flowChart.destroy();
   const ctx2 = document.getElementById('chart-flow').getContext('2d');
@@ -4101,7 +4191,8 @@ function buildFinancialEvents() {
     if (x.targetDate && Number(x.saved||0)<Number(x.target||0)) events.push({id:'savings-'+x.id,sourceId:x.id,date:x.targetDate,type:'savings',title:'Savings deadline: '+x.name,amount:Math.max(0,Number(x.target||0)-Number(x.saved||0)),status:'open',source:'savings'});
   });
   incomeData.forEach(x => {
-    if (x.date) events.push({id:'income-'+x.id,sourceId:x.id,date:x.date,type:'income',title:x.source||'Income',amount:Number(x.amount||0),status:'received',source:'income'});
+    const pending=incomeStatus(x)==='pending';
+    if (x.date) events.push({id:'income-'+x.id,sourceId:x.id,date:x.date,type:'income',title:(pending?'Collect: ':'')+(x.source||'Income'),amount:Number(x.amount||0),status:pending?'pending':'received',source:'income'});
   });
   reminderData.forEach(x => {
     events.push({id:'reminder-'+x.id,sourceId:x.id,date:x.date,type:'reminder',subtype:x.type||'other',title:x.title||'Reminder',amount:Number(x.amount||0),status:x.completed?'completed':'open',notes:x.notes||'',source:'reminders'});
@@ -4205,7 +4296,7 @@ function balanceBefore(rows,startDate,inType,outType){return rows.filter(x=>x.da
 function renderReports() {
   const page=document.getElementById('page-reports');if(!page)return;
   const r=selectedReportRange();document.getElementById('print-report-period').textContent=r.label;
-  const monthIncome=incomeData.filter(x=>between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.amount||0),0);
+  const monthIncome=incomeData.filter(x=>isIncomeReceived(x)&&between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.amount||0),0);
   const paidExpenses=expenseData.filter(x=>x.paid==='paid'&&between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.amount||0),0);
   const cashFlow=monthIncome-paidExpenses;
   const openBank=balanceBefore(bankData,r.start,'deposit','withdrawal'),closeBank=balanceAt(bankData,r.end,'deposit','withdrawal');
@@ -4225,7 +4316,7 @@ function renderReports() {
   document.getElementById('report-loans').innerHTML=[...owe,...lent].map(x=>{const rem=loanOutstandingBalance(x);return`<div class="report-list-row"><div><strong>${escapeHtml(x.person)}</strong><div style="color:var(--muted);font-size:.71rem;margin-top:2px;">${x.direction==='owe'?'You owe':'Owed to you'}${x.dueDate?' · Due '+x.dueDate:''}</div></div><strong style="color:${x.direction==='owe'?'var(--red)':'var(--green)'}">${fmt(rem)}</strong></div>`;}).join('')||'<div class="empty"><div class="empty-text">No outstanding loans</div></div>';
   document.getElementById('report-savings-position').innerHTML=savingsData.map(x=>{const pct=x.target?Math.min(100,Number(x.saved||0)/Number(x.target)*100):0;return`<div class="breakdown-row"><div class="breakdown-head"><span>${escapeHtml(x.name)}</span><strong>${fmt(x.saved||0)} / ${fmt(x.target||0)}</strong></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div></div>`;}).join('')||'<div class="empty"><div class="empty-text">No savings goals</div></div>';
   const tx=[
-    ...incomeData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Income',desc:x.source,type:'Income',amount:x.amount,positive:true})),
+    ...incomeData.filter(x=>isIncomeReceived(x)&&between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Income',desc:x.source,type:'Income',amount:x.amount,positive:true})),
     ...expenseData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Expenses',desc:x.desc||x.category,type:x.paid==='paid'?'Paid':'Unpaid',amount:x.amount,positive:false})),
     ...bizData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Business',desc:x.desc||x.category,type:x.type==='revenue'?'Revenue':'Cost',amount:x.amount,positive:x.type==='revenue'})),
     ...salesData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Sales',desc:x.desc||'Sale',type:'Profit',amount:x.totalProfit,positive:Number(x.totalProfit||0)>=0}))
@@ -4731,17 +4822,18 @@ window.openAddCashModal = function(prefill={}) {
 };
 
 window.openAddIncomeModal = function(prefill={}) {
-  openFormModal({icon:'💰',title:'Add Income',subtitle:'Record the income and post it to the account that received it.',submitLabel:'Save Income',fields:[
-    {name:'source',label:'Income Source',type:'text',required:true,value:prefill.source||'',placeholder:'e.g. Main Job, Freelance',wide:true},
+  openFormModal({icon:'💰',title:'Add Income',subtitle:'Record money already received or save it as Pending until you collect it.',submitLabel:'Save Income',notice:'Pending income is tracked separately and does not increase Bank or Cash until you press “Received”.',fields:[
+    {name:'source',label:'Income Source',type:'text',required:true,value:prefill.source||'',placeholder:'e.g. Salary, Main Job, Freelance',wide:true},
     {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:.01,step:'0.01',value:prefill.amount||'',placeholder:'0.00'},
-    {name:'payvia',label:'Received Into',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'Bank Account'},{value:'cash',label:'Cash in Hand'}]},
-    {name:'deposit',label:'Cash Deposited to Bank (GYD)',type:'number',min:0,step:'0.01',value:prefill.depositToBank||'',placeholder:'0.00',showWhen:{field:'payvia',equals:'cash'},helper:'Leave blank if all income remains as cash.'},
+    {name:'status',label:'Income Status',type:'select',required:true,value:prefill.status||'received',options:[{value:'received',label:'✅ Received — I have the money'},{value:'pending',label:'⏳ Pending — Still to collect'}]},
+    {name:'payvia',label:'Received Into',type:'select',required:true,value:prefill.payvia||'bank',options:[{value:'bank',label:'🏦 Bank Account'},{value:'cash',label:'💵 Cash in Hand'}],showWhen:{field:'status',equals:'received'}},
+    {name:'deposit',label:'Cash Deposited to Bank (GYD)',type:'number',min:0,step:'0.01',value:prefill.depositToBank||'',placeholder:'0.00',visible:values=>values.status==='received'&&values.payvia==='cash',helper:'Leave blank if all income remains as cash.'},
     {name:'frequency',label:'Frequency',type:'select',required:true,value:prefill.frequency||'monthly',options:[{value:'weekly',label:'Weekly'},{value:'fortnightly',label:'Fortnightly'},{value:'monthly',label:'Monthly'},{value:'3months',label:'Every 3 Months'},{value:'yearly',label:'Yearly'},{value:'once',label:'One-time'}]},
-    {name:'date',label:'Date Received',type:'date',required:true,value:prefill.date||today()},
+    {name:'date',label:'Expected / Received Date',type:'date',required:true,value:prefill.date||today(),helper:'For Pending income, enter the date you expect to collect it.'},
     {name:'notes',label:'Notes',type:'textarea',value:prefill.notes||'',placeholder:'Optional reference or details',wide:true}
   ],onSubmit:async values=>{
-    if (values.payvia==='cash' && Number(values.deposit||0)>Number(values.amount)) { showModalError('The amount deposited to Bank cannot exceed the income received.'); return false; }
-    setLegacyField('i-source',values.source);setLegacyField('i-amount',values.amount);setLegacyField('i-payvia',values.payvia);setLegacyField('i-deposit',values.deposit);setLegacyField('i-freq',values.frequency);setLegacyField('i-date',values.date);setLegacyField('i-notes',values.notes);
+    if (values.status==='received' && values.payvia==='cash' && Number(values.deposit||0)>Number(values.amount)) { showModalError('The amount deposited to Bank cannot exceed the income received.'); return false; }
+    setLegacyField('i-source',values.source);setLegacyField('i-amount',values.amount);setLegacyField('i-status',values.status);setLegacyField('i-payvia',values.payvia||'bank');setLegacyField('i-deposit',values.deposit||'');setLegacyField('i-freq',values.frequency);setLegacyField('i-date',values.date);setLegacyField('i-notes',values.notes);
     await addIncome();
   }});
 };
@@ -4901,22 +4993,36 @@ window.editBankModal = function(id) {
 
 window.editIncomeModal = function(id) {
   const r = incomeData.find(x=>x.id===id); if(!r) return;
-  openFormModal({ icon:'💰', title:'Edit Income', subtitle:'Update the income record and how it was received.',
-    notice:'Changes here update the income record only. Related Bank or Cash ledger entries must be edited separately.',
-    fields:[
+  const pending = incomeStatus(r)==='pending';
+  const fields = pending ? [
+      {name:'source',label:'Income Source',type:'text',required:true,value:r.source||'',wide:true},
+      {name:'amount',label:'Expected Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount},
+      {name:'frequency',label:'Frequency',type:'select',required:true,value:r.frequency||'monthly',options:[{value:'weekly',label:'Weekly'},{value:'fortnightly',label:'Fortnightly'},{value:'monthly',label:'Monthly'},{value:'3months',label:'Every 3 Months'},{value:'yearly',label:'Yearly'},{value:'once',label:'One-time'}]},
+      {name:'date',label:'Expected Collection Date',type:'date',required:true,value:r.date},
+      {name:'notes',label:'Notes',type:'textarea',value:r.notes||'',wide:true}
+    ] : [
       {name:'source',label:'Income Source',type:'text',required:true,value:r.source||'',wide:true},
       {name:'amount',label:'Amount (GYD)',type:'number',required:true,min:0.01,step:'0.01',value:r.amount},
-      {name:'payvia',label:'Paid Via',type:'select',required:true,value:r.payvia||'bank',options:[{value:'bank',label:'🏦 Bank Transfer'},{value:'cash',label:'💵 Cash in Hand'}]},
+      {name:'payvia',label:'Received Into',type:'select',required:true,value:r.payvia||'bank',options:[{value:'bank',label:'🏦 Bank Transfer'},{value:'cash',label:'💵 Cash in Hand'}]},
       {name:'depositToBank',label:'Amount Deposited to Bank (GYD)',type:'number',min:0,step:'0.01',value:r.depositToBank||0,showWhen:{field:'payvia',equals:'cash'}},
       {name:'frequency',label:'Frequency',type:'select',required:true,value:r.frequency||'monthly',options:[{value:'weekly',label:'Weekly'},{value:'fortnightly',label:'Fortnightly'},{value:'monthly',label:'Monthly'},{value:'3months',label:'Every 3 Months'},{value:'yearly',label:'Yearly'},{value:'once',label:'One-time'}]},
       {name:'date',label:'Date Received',type:'date',required:true,value:r.date},
       {name:'notes',label:'Notes',type:'textarea',value:r.notes||'',wide:true}
-    ], onSubmit: async v => {
-      const depositToBank = v.payvia==='cash' ? Number(v.depositToBank||0) : 0;
-      if (depositToBank > Number(v.amount)) { showModalError('The amount deposited to Bank cannot exceed the income amount.'); return false; }
-      const changes={source:v.source,amount:Number(v.amount),payvia:v.payvia,depositToBank,frequency:v.frequency,date:v.date,notes:v.notes};
-      await update('income',id,changes); incomeData=incomeData.map(x=>x.id===id?{...x,...changes}:x);
-      renderIncome(); renderDashboard(); toast('Income updated ✓');
+    ];
+  openFormModal({ icon:'💰', title:pending?'Edit Pending Income':'Edit Income', subtitle:pending?'Update what you are still waiting to collect.':'Update the received income record.',
+    notice:pending?'This remains Pending and will not affect Bank or Cash until you mark it Received.':'Changes here update the income record only. Related Bank or Cash ledger entries must be edited separately.',
+    fields,
+    onSubmit: async v => {
+      if (pending) {
+        const changes={source:v.source,amount:Number(v.amount),frequency:v.frequency,date:v.date,notes:v.notes,status:'pending'};
+        await update('income',id,changes); incomeData=incomeData.map(x=>x.id===id?{...x,...changes}:x);
+      } else {
+        const depositToBank = v.payvia==='cash' ? Number(v.depositToBank||0) : 0;
+        if (depositToBank > Number(v.amount)) { showModalError('The amount deposited to Bank cannot exceed the income amount.'); return false; }
+        const changes={source:v.source,amount:Number(v.amount),payvia:v.payvia,depositToBank,frequency:v.frequency,date:v.date,notes:v.notes,status:'received'};
+        await update('income',id,changes); incomeData=incomeData.map(x=>x.id===id?{...x,...changes}:x);
+      }
+      renderIncome(); renderDashboard(); renderCalendar(); renderReports(); toast(pending?'Pending income updated ✓':'Income updated ✓');
     }});
 };
 
