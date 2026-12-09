@@ -1280,7 +1280,7 @@
         <input type="text" id="search-income" placeholder="🔍 Search pending and received income..." aria-label="Search pending and received income" oninput="tableResetAndRender('income', 'income')" style="width:100%;max-width:380px;font-size:0.85rem;"/>
       </div>
       <div class="card mb24">
-        <div class="section-header"><div class="section-title">⏳ Pending Income</div><span id="income-pending-list-count" style="font-size:.78rem;color:var(--muted);"></span></div>
+        <div class="section-header"><div><div class="section-title">⏳ Pending Income</div><div class="page-description" style="margin-top:4px;">Pending income stays here until received, no matter the month.</div></div><span id="income-pending-list-count" style="font-size:.78rem;color:var(--muted);"></span></div>
         <div class="table-wrap"><table>
           <thead><tr><th>Expected Date</th><th>Source</th><th>Amount</th><th>Status</th><th>Received Into</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
           <tbody id="income-pending-table"></tbody>
@@ -1308,7 +1308,7 @@
           <div class="stat-value red" id="exp-month">GYD $0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Unpaid This Month</div>
+          <div class="stat-label">Total Unpaid</div>
           <div class="stat-value yellow" id="exp-unpaid">GYD $0</div>
         </div>
         <div class="stat-card">
@@ -1455,7 +1455,7 @@
       <div class="card expense-register-controls mb16">
         <div>
           <div class="section-title">Expense Registers</div>
-          <div class="page-description" style="margin-top:4px">Both lists follow the same search and date period.</div>
+          <div class="page-description" style="margin-top:4px">Search applies to both lists. Unpaid expenses stay visible from every month; the date period applies to paid expenses.</div>
         </div>
         <div class="table-toolbar">
           <input type="text" id="search-expense" placeholder="🔍 Search expenses..." oninput="resetExpensePage();renderExpenses()" style="width:100%;max-width:320px;font-size:0.85rem;"/>
@@ -1474,7 +1474,7 @@
             <div class="register-section-icon">⏳</div>
             <div>
               <div class="register-section-title">Unpaid Expenses</div>
-              <div class="register-section-subtitle">Outstanding bills and expenses that still need to be paid.</div>
+              <div class="register-section-subtitle">All outstanding bills and expenses stay here until paid, regardless of the month.</div>
             </div>
           </div>
           <div class="register-section-metrics">
@@ -2503,25 +2503,35 @@ function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
   tbody.querySelector('.pagination-month-empty')?.remove();
   const primary=[...tbody.children].filter(r=>!r.id?.startsWith('edit-'));
   if(!primary.length||primary[0].querySelector('.empty')){pager.innerHTML='';return;}
-  const dated=primary.some(row=>Object.prototype.hasOwnProperty.call(row.dataset,'pageDate'));
+  // Outstanding records remain visible together until completed, regardless of date.
+  const alwaysVisible=['incomePending','expensesUnpaid','loansOpen','recurringExpenses'].includes(pageKey);
+  if(alwaysVisible){
+    primary.forEach(row=>row.classList.toggle('pagination-item-hidden',false));
+    pager.innerHTML=`<span class="page-info">All ${primary.length} outstanding or active records · All dates</span>`;
+    return;
+  }
+  const pinned=pageKey==='reminders'?primary.filter(row=>row.dataset.pageOutstanding==='true'):[];
+  const pageable=primary.filter(row=>!pinned.includes(row));
+  const dated=pageable.some(row=>Object.prototype.hasOwnProperty.call(row.dataset,'pageDate')) || (pageKey==='reminders' && pinned.length>0);
   let pages;
   if(dated){
     let anchor=monthPageAnchor(pageKey);if(anchor==='undated'){const n=new Date();anchor=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}
-    pages=buildMonthPages(primary,row=>monthKeyForPage(row.dataset.pageDate),anchor,pageSize);
+    pages=buildMonthPages(pageable,row=>monthKeyForPage(row.dataset.pageDate),anchor,pageSize);
   } else {
-    pages=[];for(let i=0;i<primary.length;i+=pageSize)pages.push({month:null,items:primary.slice(i,i+pageSize),first:i+1,total:primary.length});
+    pages=[];for(let i=0;i<pageable.length;i+=pageSize)pages.push({month:null,items:pageable.slice(i,i+pageSize),first:i+1,total:pageable.length});
   }
   const totalPages=pages.length;tablePages[pageKey]=Math.max(1,Math.min(tablePages[pageKey]||1,totalPages));
-  const page=tablePages[pageKey], selected=pages[page-1], visible=new Set(selected.items);
+  const page=tablePages[pageKey], selected=pages[page-1], visible=new Set([...pinned,...selected.items]);
   primary.forEach(row=>{const show=visible.has(row);row.classList.toggle('pagination-item-hidden',!show);const edit=row.nextElementSibling;if(edit?.id?.startsWith('edit-')&&!show)edit.style.display='none';});
-  if(dated&&!selected.items.length){
+  if(dated&&!selected.items.length&&!pinned.length){
     const row=document.createElement('tr');row.className='pagination-month-empty';
     const cell=document.createElement('td');cell.colSpan=table.querySelectorAll('thead th').length||1;cell.className='empty';cell.textContent='No entries for '+monthPageLabel(selected.month)+'. Use the page arrows to view other months.';row.appendChild(cell);tbody.appendChild(row);
   }
   const nums=[];for(let i=1;i<=totalPages;i++)if(i===1||i===totalPages||Math.abs(i-page)<=1)nums.push(i);
   let last=0,buttons='';nums.forEach(n=>{if(last&&n-last>1)buttons+='<span class="page-info">…</span>';buttons+=`<button type="button" class="page-btn ${n===page?'active':''}" ${n===page?'aria-current="page"':''} aria-label="Page ${n}" onclick="goTablePage('${tbodyId}','${pageKey}',${n},${pageSize})">${n}</button>`;last=n;});
-  const info=selected.items.length?`Showing ${selected.first}–${selected.first+selected.items.length-1} of ${selected.total}`:'No entries';
-  pager.innerHTML=`<span class="page-info">${dated?monthPageLabel(selected.month)+' · ':''}${info}</span><button type="button" class="page-btn" aria-label="Previous page" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
+  const info=selected.items.length?`Showing ${selected.first}–${selected.first+selected.items.length-1} of ${selected.total}`:(pageKey==='reminders'?'No completed entries':'No entries');
+  const pinnedInfo=pinned.length?`${pinned.length} open reminder${pinned.length===1?'':'s'} · All dates | `:'';
+  pager.innerHTML=`<span class="page-info">${pinnedInfo}${dated?monthPageLabel(selected.month)+' · ':''}${info}</span><button type="button" class="page-btn" aria-label="Previous page" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
 }
 window.tableResetAndRender=function(key,view){tablePages[key]=1;if(view==='bank')renderBank();if(view==='income'){tablePages.incomePending=1;renderIncome();}};
 window.goTablePage=function(tbodyId,key,page,size){tablePages[key]=page;paginateTable(tbodyId,key,size);};
@@ -2531,6 +2541,10 @@ function paginateList(containerId,pageKey,pageSize=TABLE_PAGE_SIZE){
   if(!pager||pager.dataset.listPager!==pageKey){pager=document.createElement('div');pager.className='pagination';pager.dataset.listPager=pageKey;container.insertAdjacentElement('afterend',pager);}
   const items=[...container.children].filter(item=>!item.classList.contains('empty'));
   if(!items.length||(items.length===1&&items[0].querySelector('.empty'))){pager.replaceChildren();return;}
+  if(['dashboardBills','dashboardUnpaid','calendarAgenda'].includes(pageKey)){
+    items.forEach(item=>item.classList.toggle('pagination-item-hidden',false));
+    pager.replaceChildren();const info=document.createElement('span');info.className='page-info';info.textContent=`All ${items.length} outstanding or scheduled records · All dates`;pager.appendChild(info);return;
+  }
   const dated=items.some(item=>Object.prototype.hasOwnProperty.call(item.dataset,'pageDate'));
   let pages;
   if(dated)pages=buildMonthPages(items,item=>monthKeyForPage(item.dataset.pageDate),monthPageAnchor(pageKey),pageSize);
@@ -2941,7 +2955,7 @@ function renderIncome() {
       </td>
     </tr>`;
   };
-  const pendingRows=iFiltered.filter(r=>incomeStatus(r)==='pending');
+  const pendingRows=iFiltered.filter(r=>incomeStatus(r)==='pending').sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31'));
   const receivedRows=iFiltered.filter(isIncomeReceived);
   document.getElementById('income-pending-list-count').textContent=pendingRows.length+' records total';
   document.getElementById('income-received-list-count').textContent=receivedRows.length+' records total';
@@ -3127,13 +3141,13 @@ function renderExpenses() {
   renderRecurringExpenseCentre();
   const monthExp = expenseData.filter(x => inPeriod(x.date,'month'));
   document.getElementById('exp-month').textContent = fmt(monthExp.reduce((s,x)=>s+x.amount,0));
-  document.getElementById('exp-unpaid').textContent = fmt(monthExp.filter(x=>x.paid!=='paid').reduce((s,x)=>s+x.amount,0));
+  document.getElementById('exp-unpaid').textContent = fmt(expenseData.filter(x=>x.paid!=='paid').reduce((s,x)=>s+Number(x.amount||0),0));
   document.getElementById('exp-paid').textContent = fmt(monthExp.filter(x=>x.paid==='paid').reduce((s,x)=>s+x.amount,0));
   document.getElementById('exp-year').textContent = fmt(expenseData.filter(x=>inPeriod(x.date,'year')).reduce((s,x)=>s+x.amount,0));
   const eSearch = (document.getElementById('search-expense')?.value || '').toLowerCase();
-  const filtered = [...expenseData].filter(x => inPeriod(x.date, expFilter) && (!eSearch || (x.desc||'').toLowerCase().includes(eSearch) || (x.category||'').toLowerCase().includes(eSearch) || String(x.amount).includes(eSearch))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const unpaidRows = filtered.filter(x => x.paid !== 'paid');
-  const paidRows = filtered.filter(x => x.paid === 'paid');
+  const matchesSearch = x => !eSearch || (x.desc||'').toLowerCase().includes(eSearch) || (x.category||'').toLowerCase().includes(eSearch) || String(x.amount).includes(eSearch);
+  const unpaidRows = expenseData.filter(x => x.paid !== 'paid' && matchesSearch(x)).sort((a,b)=>(a.dueDate||a.date||'9999-12-31').localeCompare(b.dueDate||b.date||'9999-12-31'));
+  const paidRows = expenseData.filter(x => x.paid === 'paid' && inPeriod(x.date,expFilter) && matchesSearch(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   document.getElementById('expense-unpaid-count').textContent = `${unpaidRows.length} unpaid`;
   document.getElementById('expense-unpaid-register-total').textContent = fmt(unpaidRows.reduce((s,x)=>s+Number(x.amount||0),0));
   document.getElementById('expense-paid-count').textContent = `${paidRows.length} paid`;
@@ -3161,9 +3175,9 @@ function renderExpenses() {
     const todayStr = today();
     let dueCellHtml = '—';
     if (r.dueDate) {
-      if (r.paid === 'unpaid' && r.dueDate < todayStr) {
+      if (r.paid !== 'paid' && r.dueDate < todayStr) {
         dueCellHtml = `<span style="color:var(--red);font-weight:600;">🔴 ${r.dueDate}<br><span style="font-size:0.7rem;">Overdue</span></span>`;
-      } else if (r.paid === 'unpaid' && r.dueDate <= addDays(todayStr, 7)) {
+      } else if (r.paid !== 'paid' && r.dueDate <= addDays(todayStr, 7)) {
         dueCellHtml = `<span style="color:var(--yellow);font-weight:600;">🟡 ${r.dueDate}<br><span style="font-size:0.7rem;">Due soon</span></span>`;
       } else {
         dueCellHtml = `<span style="color:var(--muted);">${r.dueDate}</span>`;
@@ -3190,7 +3204,7 @@ function renderExpenses() {
       </td>
     </tr>`;
   };
-  document.getElementById('expense-unpaid-table').innerHTML = unpaidRows.map(expenseRowHtml).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No unpaid expenses for this period.</div></td></tr>';
+  document.getElementById('expense-unpaid-table').innerHTML = unpaidRows.map(expenseRowHtml).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No unpaid expenses found.</div></td></tr>';
   document.getElementById('expense-paid-table').innerHTML = paidRows.map(expenseRowHtml).join('') || '<tr><td colspan="9" class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No paid expenses for this period.</div></td></tr>';
   renderBudgets();
   paginateTable('expense-unpaid-table','expensesUnpaid');
@@ -3955,9 +3969,9 @@ function addDays(dateStr, n) {
 function renderBillsDue() {
   const todayStr = today();
   const in7Str   = addDays(todayStr, 7);
-  const overdue  = expenseData.filter(x => x.paid === 'unpaid' && x.dueDate && x.dueDate < todayStr)
+  const overdue  = expenseData.filter(x => x.paid !== 'paid' && x.dueDate && x.dueDate < todayStr)
                                .sort((a,b) => a.dueDate < b.dueDate ? -1 : 1);
-  const dueSoon  = expenseData.filter(x => x.paid === 'unpaid' && x.dueDate && x.dueDate >= todayStr && x.dueDate <= in7Str)
+  const dueSoon  = expenseData.filter(x => x.paid !== 'paid' && x.dueDate && x.dueDate >= todayStr && x.dueDate <= in7Str)
                                .sort((a,b) => a.dueDate < b.dueDate ? -1 : 1);
   const card = document.getElementById('dash-bills-due-card');
   const el   = document.getElementById('dash-bills-due');
@@ -4141,7 +4155,7 @@ function renderBudgetAlerts() {
 function renderAllUnpaid() {
   const card=document.getElementById('dash-all-unpaid-card'), el=document.getElementById('dash-all-unpaid');
   if(!card||!el) return;
-  const rows=[...expenseData].filter(x=>x.paid==='unpaid').sort((a,b)=>(a.dueDate||a.date)>(b.dueDate||b.date)?1:-1);
+  const rows=[...expenseData].filter(x=>x.paid!=='paid').sort((a,b)=>(a.dueDate||a.date)>(b.dueDate||b.date)?1:-1);
   if(!rows.length){card.style.display='none';return;} card.style.display='';
   el.innerHTML=rows.map(r=>`<div data-page-date="${escapeHtml(r.dueDate||r.date||'')}" style="display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(37,42,58,.55);"><div><strong>${r.desc||r.category}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category}${r.recurring?' · repeats '+r.recurring:''}</div></div><span style="font-size:.78rem;color:${r.dueDate&&r.dueDate<today()?'var(--red)':'var(--muted)'};">${r.dueDate?'Due '+r.dueDate:'Added '+r.date}</span><strong style="color:var(--red);">${fmt(r.amount)}</strong></div>`).join('');
   paginateList('dash-all-unpaid','dashboardUnpaid');
@@ -4169,7 +4183,7 @@ function renderDashboard() {
   cashData.forEach(x => { cashBal += x.type==='in' ? x.amount : -x.amount; });
 
   // ---- Unpaid expenses (NOT yet withdrawn from bank) ----
-  const unpaidItems = expenseData.filter(x=>x.paid==='unpaid');
+  const unpaidItems = expenseData.filter(x=>x.paid!=='paid');
   const totalUnpaid = unpaidItems.reduce((s,x)=>s+x.amount,0);
   const unpaidCount = unpaidItems.length;
 
@@ -4429,15 +4443,15 @@ function renderCalendar() {
   }
   grid.innerHTML=html;
   renderCalendarAgenda(events);
-  const sorted=[...reminderData].sort((a,b)=>a.date.localeCompare(b.date));
-  document.getElementById('reminders-table').innerHTML=sorted.map(r=>`<tr data-page-date="${escapeHtml(r.date||'')}"><td>${r.date}</td><td><div style="font-weight:650;${r.completed?'text-decoration:line-through;opacity:.55;':''}">${escapeHtml(r.title)}</div>${r.notes?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.notes)}</div>`:''}</td><td><span class="badge badge-blue">${escapeHtml(calendarTypeLabel(r.type))}</span></td><td>${r.amount?fmt(r.amount):'—'}</td><td><button class="toggle-paid ${r.completed?'paid':'unpaid'}" onclick="toggleReminder('${r.id}')">${r.completed?'✓ Completed':'○ Open'}</button></td><td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editReminder('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteReminder('${r.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty"><div class="empty-icon">🗓️</div><div class="empty-text">No custom reminders yet</div></td></tr>';
+  const sorted=[...reminderData].sort((a,b)=>Number(!!a.completed)-Number(!!b.completed)||(a.date||'').localeCompare(b.date||''));
+  document.getElementById('reminders-table').innerHTML=sorted.map(r=>`<tr data-page-outstanding="${!r.completed}" data-page-date="${escapeHtml(r.date||'')}"><td>${r.date}</td><td><div style="font-weight:650;${r.completed?'text-decoration:line-through;opacity:.55;':''}">${escapeHtml(r.title)}</div>${r.notes?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.notes)}</div>`:''}</td><td><span class="badge badge-blue">${escapeHtml(calendarTypeLabel(r.type))}</span></td><td>${r.amount?fmt(r.amount):'—'}</td><td><button class="toggle-paid ${r.completed?'paid':'unpaid'}" onclick="toggleReminder('${r.id}')">${r.completed?'✓ Completed':'○ Open'}</button></td><td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editReminder('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteReminder('${r.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty"><div class="empty-icon">🗓️</div><div class="empty-text">No custom reminders yet</div></td></tr>';
   paginateTable('reminders-table','reminders');
 }
 function renderCalendarAgenda(events) {
   const box=document.getElementById('calendar-agenda');if(!box)return;
   const todayStr=today();let list;
   if(selectedCalendarDate){list=events.filter(e=>e.date===selectedCalendarDate);document.getElementById('agenda-title').textContent='Schedule for '+parseLocalDate(selectedCalendarDate).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});document.getElementById('agenda-subtitle').textContent=list.length+' item'+(list.length===1?'':'s')+' scheduled';}
-  else{list=events.filter(e=>e.date>=todayStr&&isActionableEvent(e));document.getElementById('agenda-title').textContent='Upcoming Schedule';document.getElementById('agenda-subtitle').textContent='Next financial dates requiring attention';}
+  else{list=events.filter(isActionableEvent);document.getElementById('agenda-title').textContent='Outstanding & Upcoming';document.getElementById('agenda-subtitle').textContent='All unfinished financial dates, including overdue items';}
   box.innerHTML=list.map(e=>`<div class="agenda-item" data-page-date="${escapeHtml(e.date||'')}"><span class="agenda-dot ${e.type}"></span><div class="agenda-main"><div class="agenda-title">${escapeHtml(e.title)}</div><div class="agenda-meta">${e.date} · ${escapeHtml(calendarTypeLabel(e.subtype||e.type))}${e.status==='paid'||e.status==='completed'?` · ${escapeHtml(e.status)}`:''}</div></div><div class="agenda-amount">${e.amount?fmt(e.amount):''}</div></div>`).join('')||'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing scheduled here</div></div>';
   paginateList('calendar-agenda','calendarAgenda');
 }
@@ -4470,7 +4484,7 @@ function renderReports() {
   const bizCost=bizData.filter(x=>x.type==='cost'&&between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.amount||0),0);
   const salesProfit=salesData.filter(x=>between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.totalProfit||0),0);
   const savingsContrib=goalContributionsData.filter(x=>between(x.date,r.start,r.end)).reduce((s,x)=>s+Number(x.amount||0),0);
-  const unpaidAtEnd=expenseData.filter(x=>x.paid==='unpaid'&&(x.dueDate||x.date)<=r.end).reduce((s,x)=>s+Number(x.amount||0),0);
+  const unpaidAtEnd=expenseData.filter(x=>x.paid!=='paid'&&(x.dueDate||x.date)<=r.end).reduce((s,x)=>s+Number(x.amount||0),0);
   const setMoney=(id,value,color)=>{const el=document.getElementById(id);el.textContent=fmt(value);if(color)el.style.color=value>=0?color:'var(--red)';};
   setMoney('report-income',monthIncome);setMoney('report-expenses',paidExpenses);setMoney('report-cashflow',cashFlow,'var(--green)');setMoney('report-closing',closeBank+closeCash,'var(--accent)');
   setMoney('report-opening-bank',openBank);setMoney('report-closing-bank',closeBank);setMoney('report-opening-cash',openCash);setMoney('report-closing-cash',closeCash);setMoney('report-business',bizRev-bizCost,'var(--green)');setMoney('report-sales-profit',salesProfit,'var(--green)');setMoney('report-savings',savingsContrib);setMoney('report-unpaid',unpaidAtEnd);
