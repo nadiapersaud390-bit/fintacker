@@ -402,7 +402,7 @@
   .page-btn:disabled { opacity:.4; cursor:not-allowed; }
   .pagination-item-hidden { display:none !important; }
   @media print {
-    .pagination { display:none !important; }
+    .pagination, .pagination-month-empty { display:none !important; }
     tr.pagination-item-hidden { display:table-row !important; }
     div.pagination-item-hidden { display:block !important; }
   }
@@ -1016,7 +1016,7 @@
       <div class="card">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px;">
           <label for="activity-month-filter" style="font-size:.82rem;color:var(--muted);font-weight:600;">Activity period</label>
-          <select id="activity-month-filter" style="max-width:300px;flex:1;min-width:210px;" onchange="resetActivityPage()"><option value="current">Current month</option></select>
+          <select id="activity-month-filter" style="max-width:300px;flex:1;min-width:210px;" onchange="resetActivityPage()"><option value="all">All months (current first)</option></select>
         </div>
         <div class="activity-toolbar">
           <select id="activity-action-filter" onchange="resetActivityPage()"><option value="all">All actions</option><option value="add">Added</option><option value="edit">Edited</option><option value="delete">Deleted</option><option value="restore">Restored</option></select>
@@ -2401,7 +2401,7 @@ function renderMom() {
   document.getElementById('mom-total-out').textContent = fmt(totalOut);
   const sorted = [...momTxnData].sort((a,b)=>a.date<b.date?1:-1);
   document.getElementById('mom-table').innerHTML = sorted.map(r => `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td style="font-weight:600">${r.desc}</td>
       <td><span class="badge ${r.type==='in'?'badge-green':'badge-red'}">${r.type==='in'?'💰 Mom deposited':'🛒 Bought for Mom'}</span></td>
@@ -2466,55 +2466,83 @@ function inPeriod(dateStr, period) {
 }
 
 // ======= PROFESSIONAL PAGINATION =======
-function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
-  const tbody = document.getElementById(tbodyId); if (!tbody) return;
-  const table = tbody.closest('table'); if (!table) return;
-  let pager = table.parentElement.querySelector(`.pagination[data-key="${pageKey}"]`);
-  if (!pager) {
-    pager = document.createElement('div');
-    pager.className = 'pagination'; pager.dataset.key = pageKey;
-    table.parentElement.appendChild(pager);
+function monthKeyForPage(value) {
+  const match = String(value || '').match(/^(\d{4})-(0[1-9]|1[0-2])(?:-|$)/);
+  return match ? match[1]+'-'+match[2] : 'undated';
+}
+function monthPageAnchor(pageKey) {
+  if (pageKey === 'reportTransactions') return monthKeyForPage(document.getElementById('report-month')?.value);
+  if (pageKey === 'calendarAgenda' && selectedCalendarDate) return monthKeyForPage(selectedCalendarDate);
+  const now=new Date(); return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+}
+function monthPageLabel(key) {
+  if(key==='undated') return 'Undated';
+  const [year,month]=key.split('-').map(Number);
+  return new Date(year,month-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+function buildMonthPages(items, getKey, anchor, size) {
+  const groups=new Map();
+  for(const item of items){const key=getKey(item);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
+  const keys=[...groups.keys()].filter(k=>k!==anchor && k!=='undated');
+  const older=keys.filter(k=>k<anchor).sort().reverse();
+  const future=keys.filter(k=>k>anchor).sort();
+  const ordered=[anchor,...older,...future,...(groups.has('undated')?['undated']:[])];
+  const pages=[];
+  for(const key of ordered){
+    const group=groups.get(key)||[];
+    if(!group.length){if(key===anchor)pages.push({month:key,items:[],first:0,total:0});continue;}
+    for(let i=0;i<group.length;i+=size)pages.push({month:key,items:group.slice(i,i+size),first:i+1,total:group.length});
   }
-  const allRows = [...tbody.children];
-  const primary = allRows.filter(r => !r.id?.startsWith('edit-'));
-  if (!primary.length || primary[0].querySelector('.empty')) { pager.innerHTML=''; return; }
-  const totalPages = Math.max(1, Math.ceil(primary.length/pageSize));
-  tablePages[pageKey] = Math.min(tablePages[pageKey]||1,totalPages);
-  const page = tablePages[pageKey];
-  primary.forEach((row,i)=>{
-    const show = i >= (page-1)*pageSize && i < page*pageSize;
-    row.classList.toggle('pagination-item-hidden', !show);
-    const edit = row.nextElementSibling;
-    if (edit?.id?.startsWith('edit-') && !show) edit.style.display='none';
-  });
-  const nums=[];
-  for(let i=1;i<=totalPages;i++) if(i===1||i===totalPages||Math.abs(i-page)<=1) nums.push(i);
-  let last=0, buttons='';
-  nums.forEach(n=>{ if(last && n-last>1) buttons+='<span class="page-info">…</span>'; buttons+=`<button class="page-btn ${n===page?'active':''}" onclick="goTablePage('${tbodyId}','${pageKey}',${n},${pageSize})">${n}</button>`; last=n; });
-  const start=(page-1)*pageSize+1, end=Math.min(page*pageSize,primary.length);
-  pager.innerHTML=`<span class="page-info">Showing ${start}–${end} of ${primary.length}</span><button class="page-btn" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button class="page-btn" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
+  return pages;
+}
+function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
+  const tbody=document.getElementById(tbodyId); if(!tbody)return;
+  const table=tbody.closest('table'); if(!table)return;
+  let pager=table.parentElement.querySelector(`.pagination[data-key="${pageKey}"]`);
+  if(!pager){pager=document.createElement('div');pager.className='pagination';pager.dataset.key=pageKey;table.parentElement.appendChild(pager);}
+  tbody.querySelector('.pagination-month-empty')?.remove();
+  const primary=[...tbody.children].filter(r=>!r.id?.startsWith('edit-'));
+  if(!primary.length||primary[0].querySelector('.empty')){pager.innerHTML='';return;}
+  const dated=primary.some(row=>Object.prototype.hasOwnProperty.call(row.dataset,'pageDate'));
+  let pages;
+  if(dated){
+    let anchor=monthPageAnchor(pageKey);if(anchor==='undated'){const n=new Date();anchor=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}
+    pages=buildMonthPages(primary,row=>monthKeyForPage(row.dataset.pageDate),anchor,pageSize);
+  } else {
+    pages=[];for(let i=0;i<primary.length;i+=pageSize)pages.push({month:null,items:primary.slice(i,i+pageSize),first:i+1,total:primary.length});
+  }
+  const totalPages=pages.length;tablePages[pageKey]=Math.max(1,Math.min(tablePages[pageKey]||1,totalPages));
+  const page=tablePages[pageKey], selected=pages[page-1], visible=new Set(selected.items);
+  primary.forEach(row=>{const show=visible.has(row);row.classList.toggle('pagination-item-hidden',!show);const edit=row.nextElementSibling;if(edit?.id?.startsWith('edit-')&&!show)edit.style.display='none';});
+  if(dated&&!selected.items.length){
+    const row=document.createElement('tr');row.className='pagination-month-empty';
+    const cell=document.createElement('td');cell.colSpan=table.querySelectorAll('thead th').length||1;cell.className='empty';cell.textContent='No entries for '+monthPageLabel(selected.month)+'. Use the page arrows to view other months.';row.appendChild(cell);tbody.appendChild(row);
+  }
+  const nums=[];for(let i=1;i<=totalPages;i++)if(i===1||i===totalPages||Math.abs(i-page)<=1)nums.push(i);
+  let last=0,buttons='';nums.forEach(n=>{if(last&&n-last>1)buttons+='<span class="page-info">…</span>';buttons+=`<button type="button" class="page-btn ${n===page?'active':''}" ${n===page?'aria-current="page"':''} aria-label="Page ${n}" onclick="goTablePage('${tbodyId}','${pageKey}',${n},${pageSize})">${n}</button>`;last=n;});
+  const info=selected.items.length?`Showing ${selected.first}–${selected.first+selected.items.length-1} of ${selected.total}`:'No entries';
+  pager.innerHTML=`<span class="page-info">${dated?monthPageLabel(selected.month)+' · ':''}${info}</span><button type="button" class="page-btn" aria-label="Previous page" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
 }
 window.tableResetAndRender=function(key,view){tablePages[key]=1;if(view==='bank')renderBank();if(view==='income'){tablePages.incomePending=1;renderIncome();}};
-window.goTablePage=function(tbodyId,key,page,size){ tablePages[key]=page; paginateTable(tbodyId,key,size); };
-// Paginate card-style lists as well as tables. Each list has its own page state.
-function paginateList(containerId, pageKey, pageSize=TABLE_PAGE_SIZE) {
-  const container=document.getElementById(containerId); if(!container) return;
+window.goTablePage=function(tbodyId,key,page,size){tablePages[key]=page;paginateTable(tbodyId,key,size);};
+function paginateList(containerId,pageKey,pageSize=TABLE_PAGE_SIZE){
+  const container=document.getElementById(containerId);if(!container)return;
   let pager=container.nextElementSibling;
-  if(!pager || pager.dataset.listPager!==pageKey) {
-    pager=document.createElement('div'); pager.className='pagination'; pager.dataset.listPager=pageKey;
-    container.insertAdjacentElement('afterend',pager);
-  }
+  if(!pager||pager.dataset.listPager!==pageKey){pager=document.createElement('div');pager.className='pagination';pager.dataset.listPager=pageKey;container.insertAdjacentElement('afterend',pager);}
   const items=[...container.children].filter(item=>!item.classList.contains('empty'));
-  if(!items.length || (items.length===1 && items[0].querySelector('.empty'))) { pager.replaceChildren(); return; }
-  const pages=Math.max(1,Math.ceil(items.length/pageSize));
-  const page=Math.max(1,Math.min(tablePages[pageKey]||1,pages)); tablePages[pageKey]=page;
-  items.forEach((item,i)=>item.classList.toggle('pagination-item-hidden',i<(page-1)*pageSize || i>=page*pageSize));
-  pager.replaceChildren();
-  const info=document.createElement('span');info.className='page-info';info.textContent=`Showing ${(page-1)*pageSize+1}–${Math.min(page*pageSize,items.length)} of ${items.length}`;pager.appendChild(info);
+  if(!items.length||(items.length===1&&items[0].querySelector('.empty'))){pager.replaceChildren();return;}
+  const dated=items.some(item=>Object.prototype.hasOwnProperty.call(item.dataset,'pageDate'));
+  let pages;
+  if(dated)pages=buildMonthPages(items,item=>monthKeyForPage(item.dataset.pageDate),monthPageAnchor(pageKey),pageSize);
+  else{pages=[];for(let i=0;i<items.length;i+=pageSize)pages.push({month:null,items:items.slice(i,i+pageSize),first:i+1,total:items.length});}
+  const page=Math.max(1,Math.min(tablePages[pageKey]||1,pages.length));tablePages[pageKey]=page;
+  const selected=pages[page-1],visible=new Set(selected.items);items.forEach(item=>item.classList.toggle('pagination-item-hidden',!visible.has(item)));
+  pager.replaceChildren();const info=document.createElement('span');info.className='page-info';
+  info.textContent=(dated?monthPageLabel(selected.month)+' · ':'')+(selected.items.length?`Showing ${selected.first}–${selected.first+selected.items.length-1} of ${selected.total}`:'No entries in this month');pager.appendChild(info);
   const button=(label,target,disabled,title,active=false)=>{const el=document.createElement('button');el.type='button';el.className='page-btn'+(active?' active':'');el.textContent=label;el.disabled=disabled;el.setAttribute('aria-label',title);if(active)el.setAttribute('aria-current','page');el.addEventListener('click',()=>{tablePages[pageKey]=target;paginateList(containerId,pageKey,pageSize)});pager.appendChild(el)};
   button('‹',page-1,page===1,'Previous page');let last=0;
-  for(let n=1;n<=pages;n++){if(n!==1&&n!==pages&&Math.abs(n-page)>1)continue;if(last&&n-last>1){const dots=document.createElement('span');dots.className='page-info';dots.textContent='…';pager.appendChild(dots)}button(String(n),n,false,'Page '+n,n===page);last=n}
-  button('›',page+1,page===pages,'Next page');
+  for(let n=1;n<=pages.length;n++){if(n!==1&&n!==pages.length&&Math.abs(n-page)>1)continue;if(last&&n-last>1){const dots=document.createElement('span');dots.className='page-info';dots.textContent='…';pager.appendChild(dots)}button(String(n),n,false,'Page '+n,n===page);last=n;}
+  button('›',page+1,page===pages.length,'Next page');
 }
 function resetExpensePage(){ tablePages.expensesUnpaid=1; tablePages.expensesPaid=1; }
 
@@ -2730,7 +2758,7 @@ function renderBank() {
   const balMap = {};
   withBal.forEach(r => balMap[r.id] = r.balance);
   const rows = filtered.map(r => `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td>${r.desc||'—'}${r.auto ? ' <span class="badge badge-teal" title="Created automatically from '+(r.linkType||'an entry')+'">🔗 Auto</span>' : ''}</td>
       <td>${r.category||'—'}</td>
@@ -2897,7 +2925,7 @@ function renderIncome() {
       ? `<span style="color:var(--yellow);font-weight:650">${r.date}</span><div style="font-size:.68rem;color:var(--muted);margin-top:2px;">Expected</div>`
       : `${r.date}${r.expectedDate && r.expectedDate!==r.date ? `<div style="font-size:.68rem;color:var(--muted);margin-top:2px;">Expected ${r.expectedDate}</div>` : ''}`;
     return `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${dateLabel}</td>
       <td style="font-weight:600">${escapeHtml(r.source||'—')}</td>
       <td style="color:${pendingRow?'var(--yellow)':'var(--green)'};font-weight:700">${fmt(r.amount)}</td>
@@ -2915,8 +2943,8 @@ function renderIncome() {
   };
   const pendingRows=iFiltered.filter(r=>incomeStatus(r)==='pending');
   const receivedRows=iFiltered.filter(isIncomeReceived);
-  document.getElementById('income-pending-list-count').textContent=pendingRows.length+' shown';
-  document.getElementById('income-received-list-count').textContent=receivedRows.length+' shown';
+  document.getElementById('income-pending-list-count').textContent=pendingRows.length+' records total';
+  document.getElementById('income-received-list-count').textContent=receivedRows.length+' records total';
   document.getElementById('income-pending-table').innerHTML=pendingRows.map(incomeRow).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">⏳</div><div class="empty-text">No pending income found</div></td></tr>';
   document.getElementById('income-table').innerHTML=receivedRows.map(incomeRow).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">💰</div><div class="empty-text">No received income found</div></td></tr>';
   paginateTable('income-pending-table','incomePending');
@@ -3070,7 +3098,7 @@ function renderRecurringExpenseCentre() {
     const status = r.paid === 'paid'
       ? '<span class="badge badge-green">Auto-deduct</span>'
       : '<span class="badge badge-yellow">Creates as unpaid</span>';
-    return `<tr>
+    return `<tr data-page-date="${escapeHtml(due)}">
       <td><strong>${r.desc||r.category||'Expense'}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category||'Other'}</div></td>
       <td><span class="badge badge-teal">${recurringLabel(r.recurring)}</span></td>
       <td style="font-weight:700;color:var(--red);">${fmt(r.amount)}</td>
@@ -3141,7 +3169,7 @@ function renderExpenses() {
         dueCellHtml = `<span style="color:var(--muted);">${r.dueDate}</span>`;
       }
     }
-    return `<tr>
+    return `<tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td><span class="badge badge-blue">${r.category}</span></td>
       <td>${r.desc||'—'}</td>
@@ -3632,7 +3660,7 @@ function renderLoans() {
     const paymentEntryCount = itemizedPayments.length + (Number(loan.paidBack||0) > itemizedPayments.reduce((sum,p)=>sum+Number(p.amount||0),0) ? 1 : 0);
     const ledgerEntryCount = 1 + adjustmentCount + paymentEntryCount;
     const dateCell = closedView ? (itemizedPayments[0]?.date || loanAdjustmentsFor(loan.id)[0]?.date || loan.lastAutoPaymentDate || loan.date || '—') : (loan.dueDate || '—');
-    return `<tr>
+    return `<tr data-page-date="${escapeHtml(dateCell==='—'?loan.date||'':dateCell)}">
       <td><div class="loan-account-name">${escapeHtml(loan.person||'Unnamed')}</div><div class="loan-account-meta"><span class="badge ${loan.direction==='lent'?'badge-green':'badge-red'}">${loan.direction==='lent'?'Receivable':'Payable'}</span> · Started ${escapeHtml(loan.date||'—')}${opening!=='none'?' · '+escapeHtml(paymentAccountLabel(opening)):' · No opening post'}${adjustmentCount?` · ${adjustmentCount} adjustment${adjustmentCount===1?'':'s'}`:''}</div></td>
       <td style="font-weight:650">${fmt(totalPrincipal)}${totalPrincipal!==Number(loan.amount||0)?`<div style="font-size:.67rem;color:var(--muted);margin-top:3px;">Original ${fmt(loan.amount)}</div>`:''}</td>
       <td style="color:var(--green);font-weight:650">${fmt(loan.paidBack||0)}${credits?`<div style="font-size:.67rem;color:var(--yellow);margin-top:3px;">+ ${fmt(credits)} credit</div>`:''}</td>
@@ -3781,7 +3809,7 @@ function renderBusiness() {
   document.getElementById('biz-margin').textContent = margin.toFixed(1) + '%';
   const filtered = bizData.filter(x => inPeriod(x.date, bizFilter)).sort((a,b)=>a.date<b.date?1:-1);
   document.getElementById('business-table').innerHTML = filtered.map(r => `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td><span class="badge ${r.type==='revenue'?'badge-green':'badge-red'}">${r.type==='revenue'?'💚 Revenue':'🔴 Cost'}</span></td>
       <td>${r.desc||'—'}</td>
@@ -3854,7 +3882,7 @@ function renderCash() {
   const balMap = {};
   withBal.forEach(r => balMap[r.id] = r.balance);
   document.getElementById('cash-table').innerHTML = sorted.map(r => `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td>${r.desc||'—'}${r.auto ? ' <span class="badge badge-teal" title="Created automatically from '+(r.linkType||'an entry')+'">🔗 Linked</span>' : ''}</td>
       <td style="color:var(--green)">${r.type==='in'  ? fmt(r.amount) : ''}</td>
@@ -3937,7 +3965,7 @@ function renderBillsDue() {
   card.style.display = '';
   const rows = [
     ...overdue.map(r => `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);margin-bottom:8px;">
+      <div data-page-date="${escapeHtml(r.dueDate||r.date||'')}" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);margin-bottom:8px;">
         <div>
           <span style="font-weight:600;color:var(--red);">🔴 ${r.desc || r.category}</span>
           <span class="badge badge-red" style="margin-left:8px;">${r.category}</span>
@@ -3951,7 +3979,7 @@ function renderBillsDue() {
     ...dueSoon.map(r => {
       const daysLeft = Math.round((new Date(r.dueDate)-new Date(todayStr))/(1000*60*60*24));
       return `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);margin-bottom:8px;">
+      <div data-page-date="${escapeHtml(r.dueDate||r.date||'')}" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);margin-bottom:8px;">
         <div>
           <span style="font-weight:600;color:var(--yellow);">🟡 ${r.desc || r.category}</span>
           <span class="badge badge-yellow" style="margin-left:8px;">${r.category}</span>
@@ -3977,7 +4005,7 @@ function renderContribHistory(goalId) {
   const total = contribs.reduce((s,c)=>s+(c.amount||0),0);
   return '<div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">'+contribs.length+' contribution'+(contribs.length!==1?'s':'')+' · Total: <strong style="color:var(--accent2);">'+fmt(total)+'</strong></div>'
     + '<div id="sgci-'+goalId+'">' + contribs.map(c => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(37,42,58,0.4);">
+    <div data-page-date="${escapeHtml(c.date||'')}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(37,42,58,0.4);">
       <div>
         <span style="font-weight:600;color:var(--accent2);">${fmt(c.amount)}</span>
         <span style="color:var(--muted);font-size:0.78rem;margin-left:8px;">${c.date}</span>
@@ -4115,7 +4143,7 @@ function renderAllUnpaid() {
   if(!card||!el) return;
   const rows=[...expenseData].filter(x=>x.paid==='unpaid').sort((a,b)=>(a.dueDate||a.date)>(b.dueDate||b.date)?1:-1);
   if(!rows.length){card.style.display='none';return;} card.style.display='';
-  el.innerHTML=rows.map(r=>`<div style="display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(37,42,58,.55);"><div><strong>${r.desc||r.category}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category}${r.recurring?' · repeats '+r.recurring:''}</div></div><span style="font-size:.78rem;color:${r.dueDate&&r.dueDate<today()?'var(--red)':'var(--muted)'};">${r.dueDate?'Due '+r.dueDate:'Added '+r.date}</span><strong style="color:var(--red);">${fmt(r.amount)}</strong></div>`).join('');
+  el.innerHTML=rows.map(r=>`<div data-page-date="${escapeHtml(r.dueDate||r.date||'')}" style="display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(37,42,58,.55);"><div><strong>${r.desc||r.category}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category}${r.recurring?' · repeats '+r.recurring:''}</div></div><span style="font-size:.78rem;color:${r.dueDate&&r.dueDate<today()?'var(--red)':'var(--muted)'};">${r.dueDate?'Due '+r.dueDate:'Added '+r.date}</span><strong style="color:var(--red);">${fmt(r.amount)}</strong></div>`).join('');
   paginateList('dash-all-unpaid','dashboardUnpaid');
 }
 
@@ -4213,7 +4241,7 @@ function renderDashboard() {
     .map(x => ({ date: x.date, desc: x.source || x.desc || x.category, category: x.source ? 'Income' : x.category, amount: x.amount, type: x.source ? 'income' : 'expense' }))
     .sort((a,b)=>a.date<b.date?1:-1);
   document.getElementById('dash-recent').innerHTML = recent.map(r => `
-    <tr>
+    <tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td>${r.desc||'—'}</td>
       <td><span class="badge badge-blue">${r.category}</span></td>
@@ -4402,7 +4430,7 @@ function renderCalendar() {
   grid.innerHTML=html;
   renderCalendarAgenda(events);
   const sorted=[...reminderData].sort((a,b)=>a.date.localeCompare(b.date));
-  document.getElementById('reminders-table').innerHTML=sorted.map(r=>`<tr><td>${r.date}</td><td><div style="font-weight:650;${r.completed?'text-decoration:line-through;opacity:.55;':''}">${escapeHtml(r.title)}</div>${r.notes?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.notes)}</div>`:''}</td><td><span class="badge badge-blue">${escapeHtml(calendarTypeLabel(r.type))}</span></td><td>${r.amount?fmt(r.amount):'—'}</td><td><button class="toggle-paid ${r.completed?'paid':'unpaid'}" onclick="toggleReminder('${r.id}')">${r.completed?'✓ Completed':'○ Open'}</button></td><td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editReminder('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteReminder('${r.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty"><div class="empty-icon">🗓️</div><div class="empty-text">No custom reminders yet</div></td></tr>';
+  document.getElementById('reminders-table').innerHTML=sorted.map(r=>`<tr data-page-date="${escapeHtml(r.date||'')}"><td>${r.date}</td><td><div style="font-weight:650;${r.completed?'text-decoration:line-through;opacity:.55;':''}">${escapeHtml(r.title)}</div>${r.notes?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.notes)}</div>`:''}</td><td><span class="badge badge-blue">${escapeHtml(calendarTypeLabel(r.type))}</span></td><td>${r.amount?fmt(r.amount):'—'}</td><td><button class="toggle-paid ${r.completed?'paid':'unpaid'}" onclick="toggleReminder('${r.id}')">${r.completed?'✓ Completed':'○ Open'}</button></td><td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editReminder('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteReminder('${r.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty"><div class="empty-icon">🗓️</div><div class="empty-text">No custom reminders yet</div></td></tr>';
   paginateTable('reminders-table','reminders');
 }
 function renderCalendarAgenda(events) {
@@ -4410,7 +4438,7 @@ function renderCalendarAgenda(events) {
   const todayStr=today();let list;
   if(selectedCalendarDate){list=events.filter(e=>e.date===selectedCalendarDate);document.getElementById('agenda-title').textContent='Schedule for '+parseLocalDate(selectedCalendarDate).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});document.getElementById('agenda-subtitle').textContent=list.length+' item'+(list.length===1?'':'s')+' scheduled';}
   else{list=events.filter(e=>e.date>=todayStr&&isActionableEvent(e));document.getElementById('agenda-title').textContent='Upcoming Schedule';document.getElementById('agenda-subtitle').textContent='Next financial dates requiring attention';}
-  box.innerHTML=list.map(e=>`<div class="agenda-item"><span class="agenda-dot ${e.type}"></span><div class="agenda-main"><div class="agenda-title">${escapeHtml(e.title)}</div><div class="agenda-meta">${e.date} · ${escapeHtml(calendarTypeLabel(e.subtype||e.type))}${e.status==='paid'||e.status==='completed'?` · ${escapeHtml(e.status)}`:''}</div></div><div class="agenda-amount">${e.amount?fmt(e.amount):''}</div></div>`).join('')||'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing scheduled here</div></div>';
+  box.innerHTML=list.map(e=>`<div class="agenda-item" data-page-date="${escapeHtml(e.date||'')}"><span class="agenda-dot ${e.type}"></span><div class="agenda-main"><div class="agenda-title">${escapeHtml(e.title)}</div><div class="agenda-meta">${e.date} · ${escapeHtml(calendarTypeLabel(e.subtype||e.type))}${e.status==='paid'||e.status==='completed'?` · ${escapeHtml(e.status)}`:''}</div></div><div class="agenda-amount">${e.amount?fmt(e.amount):''}</div></div>`).join('')||'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing scheduled here</div></div>';
   paginateList('calendar-agenda','calendarAgenda');
 }
 function renderDashboardCalendar() {
@@ -4459,7 +4487,7 @@ function renderReports() {
     ...salesData.filter(x=>between(x.date,r.start,r.end)).map(x=>({date:x.date,area:'Sales',desc:x.desc||'Sale',type:'Profit',amount:x.totalProfit,positive:Number(x.totalProfit||0)>=0}))
   ].sort((a,b)=>b.date.localeCompare(a.date));
   document.getElementById('report-transaction-count').textContent=tx.length+' record'+(tx.length===1?'':'s');
-  document.getElementById('report-transactions').innerHTML=tx.map(x=>`<tr><td>${x.date}</td><td><span class="badge badge-blue">${x.area}</span></td><td>${escapeHtml(x.desc||'—')}</td><td>${x.type}</td><td style="font-weight:700;color:${x.positive?'var(--green)':'var(--red)'}">${x.positive?'+':'−'}${fmt(Math.abs(Number(x.amount||0)))}</td></tr>`).join('')||'<tr><td colspan="5" class="empty"><div class="empty-text">No records in this month</div></td></tr>';
+  document.getElementById('report-transactions').innerHTML=tx.map(x=>`<tr data-page-date="${escapeHtml(x.date||'')}"><td>${x.date}</td><td><span class="badge badge-blue">${x.area}</span></td><td>${escapeHtml(x.desc||'—')}</td><td>${x.type}</td><td style="font-weight:700;color:${x.positive?'var(--green)':'var(--red)'}">${x.positive?'+':'−'}${fmt(Math.abs(Number(x.amount||0)))}</td></tr>`).join('')||'<tr><td colspan="5" class="empty"><div class="empty-text">No records in this month</div></td></tr>';
   paginateList('report-category-breakdown','reportCategories'); paginateList('report-loans','reportLoans'); paginateList('report-savings-position','reportSavings');
   paginateTable('report-transactions','reportTransactions');
   if(reportChart)reportChart.destroy();const ctx=document.getElementById('chart-report').getContext('2d');reportChart=new Chart(ctx,{type:'bar',data:{labels:['Income','Paid expenses','Business revenue','Business costs','Sales profit','Savings'],datasets:[{label:r.label,data:[monthIncome,paidExpenses,bizRev,bizCost,salesProfit,savingsContrib],backgroundColor:['rgba(34,197,94,.75)','rgba(239,68,68,.75)','rgba(0,212,170,.65)','rgba(245,158,11,.7)','rgba(108,99,255,.72)','rgba(59,201,219,.7)'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#7a8099'},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#7a8099',callback:v=>'GYD '+(v>=1000?(v/1000).toFixed(0)+'k':v)},grid:{color:'#252a3a'}}}}});
@@ -4509,32 +4537,34 @@ function activityMonthLabel(key) {
 }
 function populateActivityMonths() {
   const select = document.getElementById('activity-month-filter');
-  const previous = select.value || 'current';
+  const previous = select.value || 'all';
   const current = currentActivityMonth();
   const months = [...new Set(activityData.map(activityMonthKey))].filter(key => key !== current).sort((a,b) => b.localeCompare(a));
   select.replaceChildren();
   const addOption = (value, label) => { const option = document.createElement('option'); option.value=value; option.textContent=label; select.appendChild(option); };
+  addOption('all', 'All months — current first');
   addOption('current', 'Current month — ' + activityMonthLabel(current));
-  addOption('all', 'All activity');
   months.filter(key => key !== 'undated').forEach(key => addOption(key, (key < current ? 'Archived: ' : 'Upcoming: ') + activityMonthLabel(key)));
   if (months.includes('undated')) addOption('undated', 'Archived: Undated');
-  select.value = [...select.options].some(option => option.value === previous) ? previous : 'current';
+  select.value = [...select.options].some(option => option.value === previous) ? previous : 'all';
 }
 window.resetActivityPage = function() { activityPage = 1; renderActivityHistory(); };
 window.goActivityPage = function(page) { activityPage = page; renderActivityHistory(); };
-function renderActivityPagination(total) {
-  const pages = Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
+function renderActivityPagination(total, monthlyPages=null) {
+  const pages = monthlyPages ? monthlyPages.length : Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
   activityPage = Math.max(1, Math.min(activityPage, pages));
   const pager = document.getElementById('activity-pagination');
   if (!total) { pager.innerHTML = ''; return; }
-  const start=(activityPage-1)*ACTIVITY_PAGE_SIZE+1, end=Math.min(activityPage*ACTIVITY_PAGE_SIZE,total);
+  const selected=monthlyPages?.[activityPage-1];
+  const start=selected?selected.first:(activityPage-1)*ACTIVITY_PAGE_SIZE+1, end=selected?(selected.first?selected.first+selected.items.length-1:0):Math.min(activityPage*ACTIVITY_PAGE_SIZE,total);
+  const countLabel=selected?(monthPageLabel(selected.month)+' · '+(selected.items.length?`Showing ${start}–${end} of ${selected.total}`:'No entries in this month')):`Showing ${start}–${end} of ${total}`;
   let buttons='', last=0;
   for (let n=1; n<=pages; n++) {
     if(n!==1 && n!==pages && Math.abs(n-activityPage)>1) continue;
     if(last && n-last>1) buttons+='<span class="page-info">…</span>';
     buttons+=`<button type="button" class="page-btn ${n===activityPage?'active':''}" ${n===activityPage?'aria-current="page"':''} aria-label="Page ${n}" onclick="goActivityPage(${n})">${n}</button>`; last=n;
   }
-  pager.innerHTML=`<span class="page-info">Showing ${start}–${end} of ${total}</span><button type="button" class="page-btn" aria-label="Previous page" ${activityPage===1?'disabled':''} onclick="goActivityPage(${activityPage-1})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${activityPage===pages?'disabled':''} onclick="goActivityPage(${activityPage+1})">›</button>`;
+  pager.innerHTML=`<span class="page-info">${countLabel}</span><button type="button" class="page-btn" aria-label="Previous page" ${activityPage===1?'disabled':''} onclick="goActivityPage(${activityPage-1})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${activityPage===pages?'disabled':''} onclick="goActivityPage(${activityPage+1})">›</button>`;
 }
 function renderActivityHistory() {
   const table=document.getElementById('activity-table');if(!table)return;
@@ -4544,10 +4574,11 @@ function renderActivityHistory() {
   const sorted=[...activityData].sort((a,b)=>(b.at||b.createdAt||0)-(a.at||a.createdAt||0));const now=new Date();const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();const tomorrowStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   document.getElementById('act-total').textContent=sorted.length;document.getElementById('act-today').textContent=sorted.filter(x=>(x.at||x.createdAt||0)>=todayStart&&(x.at||x.createdAt||0)<tomorrowStart).length;document.getElementById('act-undoable').textContent=sorted.filter(x=>x.action==='delete'&&!x.undone).length;document.getElementById('act-last-user').textContent=sorted[0]?.userName||'—';
   const filtered=sorted.filter(x=>(month==='all'||activityMonthKey(x)===(month==='current'?currentMonth:month))&&(action==='all'||x.action===action)&&(area==='all'||x.collection===area)&&(!search||[x.title,x.description,x.userName,COLLECTION_LABELS[x.collection],x.collection].join(' ').toLowerCase().includes(search)));
-  renderActivityPagination(filtered.length);
-  const pageEntries=filtered.slice((activityPage-1)*ACTIVITY_PAGE_SIZE,activityPage*ACTIVITY_PAGE_SIZE);
+  const activityMonths=month==='all' && filtered.length ? buildMonthPages(filtered,activityMonthKey,currentMonth,ACTIVITY_PAGE_SIZE) : null;
+  renderActivityPagination(filtered.length,activityMonths);
+  const pageEntries=activityMonths?activityMonths[activityPage-1].items:filtered.slice((activityPage-1)*ACTIVITY_PAGE_SIZE,activityPage*ACTIVITY_PAGE_SIZE);
   const actionMeta={add:['Added','badge-green'],edit:['Edited','badge-blue'],delete:['Deleted','badge-red'],restore:['Restored','badge-teal']};
-  table.innerHTML=pageEntries.map(x=>{const stamp=activityMonthKey(x)==='undated'?null:new Date(x.at||x.createdAt);const meta=actionMeta[x.action]||[x.action,'badge-blue'];return`<tr><td><div style="font-weight:650;white-space:nowrap;">${stamp?stamp.toLocaleDateString('en-US'):'Unknown date'}</div><div style="font-size:.7rem;color:var(--muted);">${stamp?stamp.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'}):''}</div></td><td>${escapeHtml(x.userName||x.userEmail||'Unknown')}</td><td><span class="badge ${meta[1]}">${meta[0]}</span></td><td>${escapeHtml(COLLECTION_LABELS[x.collection]||x.collection||'—')}</td><td class="activity-record"><div class="activity-record-title">${escapeHtml(x.title||'Record')}</div><div class="activity-record-id">${escapeHtml(x.recordId||'')}</div></td><td><div class="activity-change">${activityChangeSummary(x)}</div></td><td>${x.action==='delete'?(x.undone?'<span class="badge badge-green">Restored</span>':`<button class="btn btn-success btn-xs" onclick="undoActivity('${x.id}')">↶ Undo</button>`):x.action==='restore'?'<span class="badge badge-teal">Recovered</span>':'—'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="empty"><div class="empty-icon">🕘</div><div class="empty-text">No matching activity</div></td></tr>';
+  table.innerHTML=pageEntries.map(x=>{const stamp=activityMonthKey(x)==='undated'?null:new Date(x.at||x.createdAt);const meta=actionMeta[x.action]||[x.action,'badge-blue'];return`<tr><td><div style="font-weight:650;white-space:nowrap;">${stamp?stamp.toLocaleDateString('en-US'):'Unknown date'}</div><div style="font-size:.7rem;color:var(--muted);">${stamp?stamp.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'}):''}</div></td><td>${escapeHtml(x.userName||x.userEmail||'Unknown')}</td><td><span class="badge ${meta[1]}">${meta[0]}</span></td><td>${escapeHtml(COLLECTION_LABELS[x.collection]||x.collection||'—')}</td><td class="activity-record"><div class="activity-record-title">${escapeHtml(x.title||'Record')}</div><div class="activity-record-id">${escapeHtml(x.recordId||'')}</div></td><td><div class="activity-change">${activityChangeSummary(x)}</div></td><td>${x.action==='delete'?(x.undone?'<span class="badge badge-green">Restored</span>':`<button class="btn btn-success btn-xs" onclick="undoActivity('${x.id}')">↶ Undo</button>`):x.action==='restore'?'<span class="badge badge-teal">Recovered</span>':'—'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="empty"><div class="empty-icon">🕘</div><div class="empty-text">No activity on this page. Use the page arrows to view other months.</div></td></tr>';
 }
 window.refreshActivityHistory=async function(){activityData=await loadCol('activityLog');activityData.sort((a,b)=>(b.at||0)-(a.at||0));renderActivityHistory();toast('Activity history refreshed ✓');};
 async function restoreDeletedEntry(entry) {
@@ -4753,7 +4784,7 @@ function renderSales() {
     const margin = r.totalSell > 0 ? (r.totalProfit / r.totalSell * 100) : 0;
     const itemCount = (r.items||[]).length;
     const itemSummary = (r.items||[]).slice(0,3).map(i=>`${i.name||'Item'}${i.qty>1?' x'+i.qty:''}`).join(', ') + (itemCount>3?` +${itemCount-3} more`:'');
-    return `<tr>
+    return `<tr data-page-date="${escapeHtml(r.date||'')}">
       <td>${r.date}</td>
       <td style="max-width:180px;">${r.desc||'—'}</td>
       <td style="color:var(--muted);font-size:0.8rem;max-width:200px;">${itemSummary||'—'} <span class="badge badge-blue" style="margin-left:4px;">${itemCount} item${itemCount!==1?'s':''}</span></td>
