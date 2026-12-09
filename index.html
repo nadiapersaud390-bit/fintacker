@@ -69,7 +69,18 @@
     color: var(--accent); letter-spacing: -0.5px; border-bottom: 1px solid var(--border);
   }
   .sidebar-logo span { color: var(--accent2); }
-  .nav { flex: 1; padding: 12px 0; }
+  .nav { flex: 1; padding: 12px 0; overflow-y: auto; min-height: 0; }
+  .sidebar { height: 100vh; min-height: 0; }
+  .nav-item.tab-archived { display: none !important; }
+  .tab-manager-button { display:flex; align-items:center; gap:10px; width:100%; border:0; border-top:1px solid var(--border); padding:13px 20px; background:transparent; color:var(--muted); font:inherit; font-size:.9rem; text-align:left; cursor:pointer; }
+  .tab-manager-button:hover { color:var(--text); background:var(--card); }
+  .archive-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
+  .archive-row:last-child { border-bottom:0; }
+  .archive-row-name { display:flex; align-items:center; gap:10px; font-size:.9rem; }
+  .archive-note { color:var(--muted); font-size:.8rem; line-height:1.5; margin-bottom:10px; }
+  #bottom-nav .tab-manager-button { flex:0 0 auto; width:auto; min-width:70px; padding:8px 12px 10px; border:0; flex-direction:column; justify-content:center; gap:2px; font-size:.6rem; }
+  #bottom-nav .tab-manager-button span:first-child { font-size:1.25rem; }
+
   .nav-item {
     display: flex; align-items: center; gap: 10px; padding: 11px 20px;
     cursor: pointer; color: var(--muted); font-size: 0.92rem; font-weight: 500;
@@ -389,6 +400,12 @@
   .page-btn { min-width:34px; height:32px; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:8px; cursor:pointer; font:600 .78rem var(--font); }
   .page-btn:hover:not(:disabled), .page-btn.active { border-color:var(--accent); color:#fff; background:var(--accent); }
   .page-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .pagination-item-hidden { display:none !important; }
+  @media print {
+    .pagination { display:none !important; }
+    tr.pagination-item-hidden { display:table-row !important; }
+    div.pagination-item-hidden { display:block !important; }
+  }
   .page-info { color:var(--muted); font-size:.76rem; margin-right:6px; }
   .unpaid-highlight { background:linear-gradient(135deg,rgba(239,68,68,.08),rgba(245,158,11,.05)); border-color:rgba(239,68,68,.28); }
 
@@ -620,6 +637,7 @@
       <div class="nav-item" data-page="mom"><span class="nav-icon">👩</span><span>Mom's Money</span></div>
       <div class="nav-item" data-page="activity"><span class="nav-icon">🕘</span><span>Activity History</span></div>
     </div>
+    <button type="button" class="tab-manager-button" onclick="openTabManager()"><span>📦</span><span>Archive Tabs</span></button>
     <div style="padding:16px 20px;border-top:1px solid var(--border);margin-top:auto;">
       <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Logged in as <strong id="user-name" style="color:var(--text);">—</strong></div>
       <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="doLogout()">🚪 Log Out</button>
@@ -640,6 +658,7 @@
     <div class="nav-item" data-page="bizsales"><span class="nav-icon">📈</span><span>Business</span></div>
     <div class="nav-item" data-page="mom"><span class="nav-icon">👩</span><span>Mom</span></div>
     <div class="nav-item" data-page="activity"><span class="nav-icon">🕘</span><span>History</span></div>
+    <button type="button" class="tab-manager-button" onclick="openTabManager()"><span>📦</span><span>Archive Tabs</span></button>
   </div>
 
   <!-- MAIN -->
@@ -916,7 +935,7 @@
           <div class="page-description">A consolidated monthly view of income, spending, cash flow, business performance and outstanding commitments.</div>
         </div>
         <div class="report-actions">
-          <input type="month" id="report-month" onchange="renderReports()"/>
+          <input type="month" id="report-month" onchange="tablePagesReportReset()"/>
           <button class="btn btn-primary" onclick="printMonthlyReport()">🖨️ Print / Save PDF</button>
         </div>
       </div>
@@ -988,25 +1007,30 @@
       </div>
 
       <div class="grid-4 mb24">
-        <div class="stat-card"><div class="stat-label">Total Activity</div><div class="stat-value accent" id="act-total">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total Activity (All Time)</div><div class="stat-value accent" id="act-total">0</div></div>
         <div class="stat-card"><div class="stat-label">Today</div><div class="stat-value green" id="act-today">0</div></div>
-        <div class="stat-card"><div class="stat-label">Deleted Recoverable</div><div class="stat-value yellow" id="act-undoable">0</div></div>
+        <div class="stat-card"><div class="stat-label">Recoverable (All Time)</div><div class="stat-value yellow" id="act-undoable">0</div></div>
         <div class="stat-card"><div class="stat-label">Last Updated By</div><div class="activity-user-stat" id="act-last-user">—</div></div>
       </div>
 
       <div class="card">
-        <div class="activity-toolbar">
-          <select id="activity-action-filter" onchange="renderActivityHistory()"><option value="all">All actions</option><option value="add">Added</option><option value="edit">Edited</option><option value="delete">Deleted</option><option value="restore">Restored</option></select>
-          <select id="activity-area-filter" onchange="renderActivityHistory()"><option value="all">All areas</option></select>
-          <input id="activity-search" type="text" placeholder="🔍 Search activity..." oninput="renderActivityHistory()"/>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px;">
+          <label for="activity-month-filter" style="font-size:.82rem;color:var(--muted);font-weight:600;">Activity period</label>
+          <select id="activity-month-filter" style="max-width:300px;flex:1;min-width:210px;" onchange="resetActivityPage()"><option value="current">Current month</option></select>
         </div>
-        <div class="activity-note">Deleted records remain recoverable from this page. Linked Bank or Cash entries are also restored when a matching deleted record is available. Tracking begins when this updated version is first used.</div>
+        <div class="activity-toolbar">
+          <select id="activity-action-filter" onchange="resetActivityPage()"><option value="all">All actions</option><option value="add">Added</option><option value="edit">Edited</option><option value="delete">Deleted</option><option value="restore">Restored</option></select>
+          <select id="activity-area-filter" onchange="resetActivityPage()"><option value="all">All areas</option></select>
+          <input id="activity-search" type="text" placeholder="🔍 Search activity..." oninput="resetActivityPage()"/>
+        </div>
+        <div class="activity-note">Earlier months automatically appear in the archive. Choose an archived month above to search its activity or restore deleted records. Your records are not deleted.</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Date & Time</th><th>User</th><th>Action</th><th>Area</th><th>Record</th><th>Changes</th><th>Recovery</th></tr></thead>
             <tbody id="activity-table"></tbody>
           </table>
         </div>
+        <div id="activity-pagination" class="pagination" aria-label="Activity pages"></div>
       </div>
     </div>
 
@@ -1102,7 +1126,7 @@
           </div>
         </div>
         <div style="margin:8px 0 12px;">
-          <input type="text" id="search-bank" placeholder="🔍 Search transactions..." oninput="renderBank()" style="width:100%;max-width:320px;font-size:0.85rem;"/>
+          <input type="text" id="search-bank" placeholder="🔍 Search transactions..." oninput="tableResetAndRender('bank', 'bank')" style="width:100%;max-width:320px;font-size:0.85rem;"/>
         </div>
         <div class="table-wrap">
           <table>
@@ -1252,17 +1276,22 @@
         <button class="btn btn-primary" onclick="addIncome()">Log Income</button>
       </div>
 
+      <div style="margin-bottom:16px;">
+        <input type="text" id="search-income" placeholder="🔍 Search pending and received income..." aria-label="Search pending and received income" oninput="tableResetAndRender('income', 'income')" style="width:100%;max-width:380px;font-size:0.85rem;"/>
+      </div>
+      <div class="card mb24">
+        <div class="section-header"><div class="section-title">⏳ Pending Income</div><span id="income-pending-list-count" style="font-size:.78rem;color:var(--muted);"></span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Expected Date</th><th>Source</th><th>Amount</th><th>Status</th><th>Received Into</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody id="income-pending-table"></tbody>
+        </table></div>
+      </div>
       <div class="card">
-        <div class="section-title mb16">Income History</div>
-        <div style="margin-bottom:12px;">
-          <input type="text" id="search-income" placeholder="🔍 Search income..." oninput="renderIncome()" style="width:100%;max-width:320px;font-size:0.85rem;"/>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Status</th><th>Received Into</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
-            <tbody id="income-table"></tbody>
-          </table>
-        </div>
+        <div class="section-header"><div class="section-title">✓ Received Income</div><span id="income-received-list-count" style="font-size:.78rem;color:var(--muted);"></span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Received Date</th><th>Source</th><th>Amount</th><th>Status</th><th>Received Into</th><th>Frequency</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody id="income-table"></tbody>
+        </table></div>
       </div>
     </div>
 
@@ -1919,6 +1948,16 @@
 </div>
 
 
+<div id="tab-manager-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tab-manager-title">
+  <div class="modal-panel modal-sm">
+    <div class="modal-header">
+      <div class="modal-heading"><div class="modal-icon">📦</div><div><div class="modal-title" id="tab-manager-title">Archive Tabs</div><div class="modal-subtitle">Choose which tabs appear in your menu.</div></div></div>
+      <button class="modal-close" type="button" id="tab-manager-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body"><p class="archive-note">Archived tabs are hidden from the menu. Your information stays safe, and you can restore a tab anytime. Dashboard stays visible.</p><div id="tab-manager-list"></div></div>
+  </div>
+</div>
+
 <!-- ===== SHARED PROFESSIONAL EDIT MODAL ===== -->
 <div id="form-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="form-modal-title" onclick="handleModalBackdrop(event, 'form')">
   <div class="modal-panel">
@@ -2054,7 +2093,7 @@ let reportChart = null;
 let bankFilter = 'all', expFilter = 'all', bizFilter = 'all', salesFilter = 'all';
 let expenseStatusFilter = 'all';
 const tablePages = {};
-const TABLE_PAGE_SIZE = 10;
+const TABLE_PAGE_SIZE = 20;
 let db, fs, auth, authFns, currentUser = null;
 let momMoney = 0;
 let momTxnData = [];
@@ -2094,7 +2133,8 @@ auth = window._auth;
 authFns = window._authFns;
 authFns.onAuthStateChanged(auth, (user) => {
   currentUser = user;
-  if (user) { showApp(); loadAll(); }
+  stopTabPreferences();
+  if (user) { showApp(); startTabPreferences(); loadAll(); }
   else { showLogin(); }
 });
 
@@ -2118,6 +2158,62 @@ function openPage(page) {
 }
 window.openPage = openPage;
 document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => openPage(item.dataset.page)));
+
+// Menu preferences are stored separately from financial records for each account.
+let archivedTabs = {};
+let stopArchivedTabsListener = null;
+const tabDefinitions = Array.from(document.querySelectorAll('#nav .nav-item')).filter(item => item.dataset.page !== 'dashboard').map(item => ({
+  id: item.dataset.page, icon: item.querySelector('.nav-icon').textContent, name: item.lastElementChild.textContent
+}));
+function renderTabPreferences() {
+  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+    item.classList.toggle('tab-archived', item.dataset.page !== 'dashboard' && archivedTabs[item.dataset.page] === true);
+  });
+  const activePage = document.querySelector('.page.active')?.id?.replace(/^page-/, '');
+  if (activePage && archivedTabs[activePage] === true && activePage !== 'dashboard') openPage('dashboard');
+  const list = document.getElementById('tab-manager-list');
+  list.replaceChildren();
+  tabDefinitions.forEach(tab => {
+    const hidden = archivedTabs[tab.id] === true;
+    const row = document.createElement('div'); row.className = 'archive-row';
+    const name = document.createElement('div'); name.className = 'archive-row-name';
+    const icon = document.createElement('span'); icon.textContent = tab.icon;
+    const label = document.createElement('span'); label.textContent = tab.name;
+    name.append(icon, label);
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-ghost btn-sm';
+    button.textContent = hidden ? 'Restore' : 'Archive';
+    button.setAttribute('aria-label', (hidden ? 'Restore ' : 'Archive ') + tab.name);
+    button.addEventListener('click', async () => {
+      if (!currentUser) return;
+      button.disabled = true;
+      try {
+        const pref = fs.ref(db, userPath('preferences/archivedTabs/' + tab.id));
+        if (hidden) await fs.remove(pref); else await fs.set(pref, true);
+        toast(tab.name + (hidden ? ' restored' : ' archived'));
+      } catch (error) { toast('Could not update tab: ' + error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+    row.append(name, button); list.appendChild(row);
+  });
+}
+function stopTabPreferences() {
+  if (stopArchivedTabsListener) stopArchivedTabsListener();
+  stopArchivedTabsListener = null; archivedTabs = {}; renderTabPreferences(); closeTabManager();
+}
+function startTabPreferences() {
+  const uid = currentUser.uid;
+  stopArchivedTabsListener = fs.onValue(fs.ref(db, userPath('preferences/archivedTabs')), snap => {
+    if (currentUser?.uid !== uid) return;
+    archivedTabs = snap.val() || {}; renderTabPreferences();
+  }, () => { if (currentUser?.uid === uid) toast('Could not load archived tabs', 'error'); });
+}
+function openTabManager() { renderTabPreferences(); document.getElementById('tab-manager-overlay').classList.add('open'); document.getElementById('tab-manager-close').focus(); }
+function closeTabManager() { document.getElementById('tab-manager-overlay').classList.remove('open'); }
+window.openTabManager = openTabManager;
+document.getElementById('tab-manager-close').addEventListener('click', closeTabManager);
+document.getElementById('tab-manager-overlay').addEventListener('click', event => { if (event.target.id === 'tab-manager-overlay') closeTabManager(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.getElementById('tab-manager-overlay').classList.contains('open')) closeTabManager(); });
+
 
 // ---- TOAST ----
 function toast(msg, type='success', action=null) {
@@ -2314,6 +2410,7 @@ function renderMom() {
       <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editMomTxn('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteMomTxn('${r.id}')">Del</button></td>
     </tr>`).join('') || '<tr><td colspan="6" class="empty"><div class="empty-icon">👩</div><div class="empty-text">No transactions yet</div></td></tr>';
 
+  paginateTable('mom-table','mom');
   // Set the date input default
   if (!document.getElementById('mom-date').value) {
     document.getElementById('mom-date').value = today();
@@ -2386,7 +2483,7 @@ function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
   const page = tablePages[pageKey];
   primary.forEach((row,i)=>{
     const show = i >= (page-1)*pageSize && i < page*pageSize;
-    row.style.display = show ? '' : 'none';
+    row.classList.toggle('pagination-item-hidden', !show);
     const edit = row.nextElementSibling;
     if (edit?.id?.startsWith('edit-') && !show) edit.style.display='none';
   });
@@ -2397,7 +2494,28 @@ function paginateTable(tbodyId, pageKey, pageSize=TABLE_PAGE_SIZE) {
   const start=(page-1)*pageSize+1, end=Math.min(page*pageSize,primary.length);
   pager.innerHTML=`<span class="page-info">Showing ${start}–${end} of ${primary.length}</span><button class="page-btn" ${page===1?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page-1},${pageSize})">‹</button>${buttons}<button class="page-btn" ${page===totalPages?'disabled':''} onclick="goTablePage('${tbodyId}','${pageKey}',${page+1},${pageSize})">›</button>`;
 }
+window.tableResetAndRender=function(key,view){tablePages[key]=1;if(view==='bank')renderBank();if(view==='income'){tablePages.incomePending=1;renderIncome();}};
 window.goTablePage=function(tbodyId,key,page,size){ tablePages[key]=page; paginateTable(tbodyId,key,size); };
+// Paginate card-style lists as well as tables. Each list has its own page state.
+function paginateList(containerId, pageKey, pageSize=TABLE_PAGE_SIZE) {
+  const container=document.getElementById(containerId); if(!container) return;
+  let pager=container.nextElementSibling;
+  if(!pager || pager.dataset.listPager!==pageKey) {
+    pager=document.createElement('div'); pager.className='pagination'; pager.dataset.listPager=pageKey;
+    container.insertAdjacentElement('afterend',pager);
+  }
+  const items=[...container.children].filter(item=>!item.classList.contains('empty'));
+  if(!items.length || (items.length===1 && items[0].querySelector('.empty'))) { pager.replaceChildren(); return; }
+  const pages=Math.max(1,Math.ceil(items.length/pageSize));
+  const page=Math.max(1,Math.min(tablePages[pageKey]||1,pages)); tablePages[pageKey]=page;
+  items.forEach((item,i)=>item.classList.toggle('pagination-item-hidden',i<(page-1)*pageSize || i>=page*pageSize));
+  pager.replaceChildren();
+  const info=document.createElement('span');info.className='page-info';info.textContent=`Showing ${(page-1)*pageSize+1}–${Math.min(page*pageSize,items.length)} of ${items.length}`;pager.appendChild(info);
+  const button=(label,target,disabled,title,active=false)=>{const el=document.createElement('button');el.type='button';el.className='page-btn'+(active?' active':'');el.textContent=label;el.disabled=disabled;el.setAttribute('aria-label',title);if(active)el.setAttribute('aria-current','page');el.addEventListener('click',()=>{tablePages[pageKey]=target;paginateList(containerId,pageKey,pageSize)});pager.appendChild(el)};
+  button('‹',page-1,page===1,'Previous page');let last=0;
+  for(let n=1;n<=pages;n++){if(n!==1&&n!==pages&&Math.abs(n-page)>1)continue;if(last&&n-last>1){const dots=document.createElement('span');dots.className='page-info';dots.textContent='…';pager.appendChild(dots)}button(String(n),n,false,'Page '+n,n===page);last=n}
+  button('›',page+1,page===pages,'Next page');
+}
 function resetExpensePage(){ tablePages.expensesUnpaid=1; tablePages.expensesPaid=1; }
 
 // ======= RECURRING DUE DETECTION =======
@@ -2588,7 +2706,7 @@ window.duplicateBank = function(id) {
 };
 
 window.filterBankPeriod = function(p, el) {
-  bankFilter = p;
+  bankFilter = p; tablePages.bank = 1;
   document.querySelectorAll('.period-tab').forEach(t => { if(t.closest('#page-bank')) t.classList.remove('active'); });
   el.classList.add('active');
   renderBank();
@@ -2767,7 +2885,7 @@ function renderIncome() {
   const sorted = [...incomeData].sort((a,b) => (a.date||'')<(b.date||'')?1:-1);
   const iSearch = (document.getElementById('search-income')?.value || '').toLowerCase();
   const iFiltered = sorted.filter(r => !iSearch || (r.source||'').toLowerCase().includes(iSearch) || String(r.amount).includes(iSearch) || (r.notes||'').toLowerCase().includes(iSearch) || incomeStatus(r).includes(iSearch));
-  document.getElementById('income-table').innerHTML = iFiltered.map(r => {
+  const incomeRow = r => {
     const pendingRow = incomeStatus(r)==='pending';
     const viaLabel = pendingRow ? '<span style="color:var(--muted)">— Not received yet</span>' : (r.payvia === 'cash'
       ? '💵 Cash' + (Number(r.depositToBank||0) > 0 ? ` (+${fmt(r.depositToBank)} to bank)` : '')
@@ -2794,7 +2912,14 @@ function renderIncome() {
         <button class="btn btn-danger btn-xs" onclick="deleteIncome('${r.id}')">Del</button>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">💰</div><div class="empty-text">No income logged yet</div></td></tr>';
+  };
+  const pendingRows=iFiltered.filter(r=>incomeStatus(r)==='pending');
+  const receivedRows=iFiltered.filter(isIncomeReceived);
+  document.getElementById('income-pending-list-count').textContent=pendingRows.length+' shown';
+  document.getElementById('income-received-list-count').textContent=receivedRows.length+' shown';
+  document.getElementById('income-pending-table').innerHTML=pendingRows.map(incomeRow).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">⏳</div><div class="empty-text">No pending income found</div></td></tr>';
+  document.getElementById('income-table').innerHTML=receivedRows.map(incomeRow).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">💰</div><div class="empty-text">No received income found</div></td></tr>';
+  paginateTable('income-pending-table','incomePending');
   paginateTable('income-table','income');
 }
 
@@ -2925,7 +3050,7 @@ function renderRecurringExpenseCentre() {
 
   if (!series.length) {
     table.innerHTML = '<tr><td colspan="7" class="empty"><div class="empty-icon">🔁</div><div class="empty-text">No recurring expenses have been set up yet.</div></td></tr>';
-    return;
+    paginateTable('recurring-expense-table','recurringExpenses'); return;
   }
 
   const todayStr = today();
@@ -2955,6 +3080,7 @@ function renderRecurringExpenseCentre() {
       <td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-ghost btn-xs" onclick="editExpenseQuick('${r.id}')">✏️ Edit</button><button class="btn btn-ghost btn-xs" onclick="showRecurringExpenseRecords('${r.id}')">View records</button></td>
     </tr>`;
   }).join('');
+  paginateTable('recurring-expense-table','recurringExpenses');
 }
 window.scrollToAddExpense = function() {
   openAddExpenseModal({recurring:'monthly'});
@@ -3521,6 +3647,7 @@ function renderLoans() {
   const closedSorted = [...closed].sort((a,b)=>(loanPaymentsFor(b.id)[0]?.date||loanAdjustmentsFor(b.id)[0]?.date||b.date||'').localeCompare(loanPaymentsFor(a.id)[0]?.date||loanAdjustmentsFor(a.id)[0]?.date||a.date||''));
   document.getElementById('loans-open-table').innerHTML = openSorted.map(x=>loanRowHtml(x,false)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">✓</div><div class="empty-text">No open loans. Every loan is fully settled.</div></td></tr>';
   document.getElementById('loans-closed-table').innerHTML = closedSorted.map(x=>loanRowHtml(x,true)).join('') || '<tr><td colspan="8" class="empty"><div class="empty-icon">📒</div><div class="empty-text">No closed loans yet.</div></td></tr>';
+  paginateTable('loans-open-table','loansOpen'); paginateTable('loans-closed-table','loansClosed');
 }
 
 refreshLoanForm();
@@ -3568,7 +3695,7 @@ function renderSavings() {
   const container = document.getElementById('savings-goals-list');
   if (!savingsData.length) {
     container.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">No savings goals yet. Click “New Savings Goal” to create one.</div></div>';
-    return;
+    paginateList('savings-goals-list','savingsGoals'); return;
   }
   container.innerHTML = savingsData.map(r => {
     const pct = Math.min(100, ((r.saved||0)/r.target)*100);
@@ -3607,6 +3734,8 @@ function renderSavings() {
       </div>
     </div>`;
   }).join('');
+  paginateList('savings-goals-list','savingsGoals');
+  savingsData.forEach(goal=>paginateList('sgci-'+goal.id,'contrib-'+goal.id));
 }
 
 // ======= BUSINESS =======
@@ -3633,7 +3762,7 @@ window.deleteBusiness = async function(id) {
   toast('Deleted');
 };
 window.filterBizPeriod = function(p, el) {
-  bizFilter = p;
+  bizFilter = p; tablePages.business = 1;
   document.querySelectorAll('#page-bizsales .period-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderBusiness();
@@ -3660,6 +3789,7 @@ function renderBusiness() {
       <td style="color:${r.type==='revenue'?'var(--green)':'var(--red)'};font-weight:600">${fmt(r.amount)}</td>
       <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editBusiness('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteBusiness('${r.id}')">Del</button></td>
     </tr>`).join('') || '<tr><td colspan="6" class="empty"><div class="empty-icon">📈</div><div class="empty-text">No business entries yet</div></td></tr>';
+  paginateTable('business-table','business');
   // Chart: last 6 months
   const months = [];
   const now = new Date();
@@ -3835,6 +3965,7 @@ function renderBillsDue() {
     })
   ];
   el.innerHTML = rows.join('');
+  paginateList('dash-bills-due','dashboardBills');
 }
 
 // Inline edit rows were replaced with the shared professional modal system.
@@ -3845,7 +3976,7 @@ function renderContribHistory(goalId) {
   if (!contribs.length) return '<div style="color:var(--muted);font-size:0.82rem;padding:8px 0;">No contributions logged yet.</div>';
   const total = contribs.reduce((s,c)=>s+(c.amount||0),0);
   return '<div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">'+contribs.length+' contribution'+(contribs.length!==1?'s':'')+' · Total: <strong style="color:var(--accent2);">'+fmt(total)+'</strong></div>'
-    + contribs.map(c => `
+    + '<div id="sgci-'+goalId+'">' + contribs.map(c => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(37,42,58,0.4);">
       <div>
         <span style="font-weight:600;color:var(--accent2);">${fmt(c.amount)}</span>
@@ -3853,7 +3984,7 @@ function renderContribHistory(goalId) {
         ${c.notes ? '<span style="color:var(--muted);font-size:0.78rem;margin-left:6px;">— '+c.notes+'</span>' : ''}
       </div>
       <div style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editContribution('${c.id}','${goalId}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteContribution('${c.id}','${goalId}',${c.amount})">✕</button></div>
-    </div>`).join('');
+    </div>`).join('') + '</div>';
 }
 window.toggleContributions = function(id) {
   const el = document.getElementById('sgcontrib-'+id);
@@ -3935,7 +4066,7 @@ window.deleteBudget = async function(id) {
 };
 function renderBudgets() {
   const el = document.getElementById('budget-list'); if (!el) return;
-  if (!budgetData.length) { el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">No budget limits set. Click "⚙ Set Budgets" to add one.</div>'; return; }
+  if (!budgetData.length) { el.innerHTML = '<div class="empty" style="color:var(--muted);font-size:0.85rem;">No budget limits set. Click "⚙ Set Budgets" to add one.</div>'; paginateList('budget-list','budgets'); return; }
   const now = new Date(); const m = now.getMonth(); const y = now.getFullYear();
   el.innerHTML = budgetData.map(b => {
     const spent = expenseData.filter(x => x.category===b.category && x.paid==='paid' && new Date(x.date).getMonth()===m && new Date(x.date).getFullYear()===y).reduce((s,x)=>s+x.amount,0);
@@ -3953,6 +4084,7 @@ function renderBudgets() {
       <div style="text-align:right;font-size:0.72rem;color:var(--muted);margin-top:3px;">${pct.toFixed(0)}% of monthly limit used</div>
     </div>`;
   }).join('');
+  paginateList('budget-list','budgets');
 }
 function renderBudgetAlerts() {
   const card = document.getElementById('dash-budget-alerts-card');
@@ -3983,7 +4115,8 @@ function renderAllUnpaid() {
   if(!card||!el) return;
   const rows=[...expenseData].filter(x=>x.paid==='unpaid').sort((a,b)=>(a.dueDate||a.date)>(b.dueDate||b.date)?1:-1);
   if(!rows.length){card.style.display='none';return;} card.style.display='';
-  el.innerHTML=rows.slice(0,8).map(r=>`<div style="display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(37,42,58,.55);"><div><strong>${r.desc||r.category}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category}${r.recurring?' · repeats '+r.recurring:''}</div></div><span style="font-size:.78rem;color:${r.dueDate&&r.dueDate<today()?'var(--red)':'var(--muted)'};">${r.dueDate?'Due '+r.dueDate:'Added '+r.date}</span><strong style="color:var(--red);">${fmt(r.amount)}</strong></div>`).join('')+(rows.length>8?`<div style="padding-top:10px;color:var(--muted);font-size:.76rem;">+ ${rows.length-8} more unpaid expense${rows.length-8===1?'':'s'}</div>`:'');
+  el.innerHTML=rows.map(r=>`<div style="display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(37,42,58,.55);"><div><strong>${r.desc||r.category}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category}${r.recurring?' · repeats '+r.recurring:''}</div></div><span style="font-size:.78rem;color:${r.dueDate&&r.dueDate<today()?'var(--red)':'var(--muted)'};">${r.dueDate?'Due '+r.dueDate:'Added '+r.date}</span><strong style="color:var(--red);">${fmt(r.amount)}</strong></div>`).join('');
+  paginateList('dash-all-unpaid','dashboardUnpaid');
 }
 
 let catChart = null, flowChart = null;
@@ -4078,7 +4211,7 @@ function renderDashboard() {
   // Recent transactions
   const recent = [...expenseData, ...incomeData.filter(isIncomeReceived)]
     .map(x => ({ date: x.date, desc: x.source || x.desc || x.category, category: x.source ? 'Income' : x.category, amount: x.amount, type: x.source ? 'income' : 'expense' }))
-    .sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+    .sort((a,b)=>a.date<b.date?1:-1);
   document.getElementById('dash-recent').innerHTML = recent.map(r => `
     <tr>
       <td>${r.date}</td>
@@ -4086,6 +4219,7 @@ function renderDashboard() {
       <td><span class="badge badge-blue">${r.category}</span></td>
       <td style="color:${r.type==='income'?'var(--green)':'var(--red)'};font-weight:600">${r.type==='income'?'+':'−'}${fmt(r.amount)}</td>
     </tr>`).join('') || '<tr><td colspan="4" class="empty"><div class="empty-text">No transactions yet</div></td></tr>';
+  paginateTable('dash-recent','dashboardRecent');
 
   // Category chart
   const cats = {};
@@ -4153,6 +4287,7 @@ function renderDashboard() {
       </div>`;
     }).join('');
   }
+  paginateList('dash-savings-goals','dashboardSavings');
 }
 
 // Auth functions are globally accessible via window.doLogin / window.doLogout
@@ -4243,9 +4378,9 @@ window.editReminder = function(id) {
     await update('reminders',id,changes);reminderData=reminderData.map(x=>x.id===id?{...x,...changes}:x);renderCalendar();renderDashboard();toast('Reminder updated ✓');
   }});
 };
-window.changeCalendarMonth=function(delta){calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+delta,1);selectedCalendarDate=null;renderCalendar();};
-window.goCalendarToday=function(){const n=new Date();calendarCursor=new Date(n.getFullYear(),n.getMonth(),1);selectedCalendarDate=today();renderCalendar();};
-window.openDayAgenda=function(date){selectedCalendarDate=date;renderCalendar();};
+window.changeCalendarMonth=function(delta){tablePages.calendarAgenda=1;calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+delta,1);selectedCalendarDate=null;renderCalendar();};
+window.goCalendarToday=function(){tablePages.calendarAgenda=1;const n=new Date();calendarCursor=new Date(n.getFullYear(),n.getMonth(),1);selectedCalendarDate=today();renderCalendar();};
+window.openDayAgenda=function(date){tablePages.calendarAgenda=1;selectedCalendarDate=date;renderCalendar();};
 function renderCalendar() {
   const grid=document.getElementById('calendar-grid');if(!grid)return;
   if(!document.getElementById('rem-date').value)document.getElementById('rem-date').value=today();
@@ -4268,13 +4403,15 @@ function renderCalendar() {
   renderCalendarAgenda(events);
   const sorted=[...reminderData].sort((a,b)=>a.date.localeCompare(b.date));
   document.getElementById('reminders-table').innerHTML=sorted.map(r=>`<tr><td>${r.date}</td><td><div style="font-weight:650;${r.completed?'text-decoration:line-through;opacity:.55;':''}">${escapeHtml(r.title)}</div>${r.notes?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.notes)}</div>`:''}</td><td><span class="badge badge-blue">${escapeHtml(calendarTypeLabel(r.type))}</span></td><td>${r.amount?fmt(r.amount):'—'}</td><td><button class="toggle-paid ${r.completed?'paid':'unpaid'}" onclick="toggleReminder('${r.id}')">${r.completed?'✓ Completed':'○ Open'}</button></td><td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editReminder('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteReminder('${r.id}')">Del</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty"><div class="empty-icon">🗓️</div><div class="empty-text">No custom reminders yet</div></td></tr>';
+  paginateTable('reminders-table','reminders');
 }
 function renderCalendarAgenda(events) {
   const box=document.getElementById('calendar-agenda');if(!box)return;
   const todayStr=today();let list;
   if(selectedCalendarDate){list=events.filter(e=>e.date===selectedCalendarDate);document.getElementById('agenda-title').textContent='Schedule for '+parseLocalDate(selectedCalendarDate).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});document.getElementById('agenda-subtitle').textContent=list.length+' item'+(list.length===1?'':'s')+' scheduled';}
-  else{list=events.filter(e=>e.date>=todayStr&&isActionableEvent(e)).slice(0,12);document.getElementById('agenda-title').textContent='Upcoming Schedule';document.getElementById('agenda-subtitle').textContent='Next financial dates requiring attention';}
+  else{list=events.filter(e=>e.date>=todayStr&&isActionableEvent(e));document.getElementById('agenda-title').textContent='Upcoming Schedule';document.getElementById('agenda-subtitle').textContent='Next financial dates requiring attention';}
   box.innerHTML=list.map(e=>`<div class="agenda-item"><span class="agenda-dot ${e.type}"></span><div class="agenda-main"><div class="agenda-title">${escapeHtml(e.title)}</div><div class="agenda-meta">${e.date} · ${escapeHtml(calendarTypeLabel(e.subtype||e.type))}${e.status==='paid'||e.status==='completed'?` · ${escapeHtml(e.status)}`:''}</div></div><div class="agenda-amount">${e.amount?fmt(e.amount):''}</div></div>`).join('')||'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing scheduled here</div></div>';
+  paginateList('calendar-agenda','calendarAgenda');
 }
 function renderDashboardCalendar() {
   const card=document.getElementById('dash-calendar-card');const box=document.getElementById('dash-calendar-events');if(!card||!box)return;
@@ -4323,8 +4460,11 @@ function renderReports() {
   ].sort((a,b)=>b.date.localeCompare(a.date));
   document.getElementById('report-transaction-count').textContent=tx.length+' record'+(tx.length===1?'':'s');
   document.getElementById('report-transactions').innerHTML=tx.map(x=>`<tr><td>${x.date}</td><td><span class="badge badge-blue">${x.area}</span></td><td>${escapeHtml(x.desc||'—')}</td><td>${x.type}</td><td style="font-weight:700;color:${x.positive?'var(--green)':'var(--red)'}">${x.positive?'+':'−'}${fmt(Math.abs(Number(x.amount||0)))}</td></tr>`).join('')||'<tr><td colspan="5" class="empty"><div class="empty-text">No records in this month</div></td></tr>';
+  paginateList('report-category-breakdown','reportCategories'); paginateList('report-loans','reportLoans'); paginateList('report-savings-position','reportSavings');
+  paginateTable('report-transactions','reportTransactions');
   if(reportChart)reportChart.destroy();const ctx=document.getElementById('chart-report').getContext('2d');reportChart=new Chart(ctx,{type:'bar',data:{labels:['Income','Paid expenses','Business revenue','Business costs','Sales profit','Savings'],datasets:[{label:r.label,data:[monthIncome,paidExpenses,bizRev,bizCost,salesProfit,savingsContrib],backgroundColor:['rgba(34,197,94,.75)','rgba(239,68,68,.75)','rgba(0,212,170,.65)','rgba(245,158,11,.7)','rgba(108,99,255,.72)','rgba(59,201,219,.7)'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#7a8099'},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#7a8099',callback:v=>'GYD '+(v>=1000?(v/1000).toFixed(0)+'k':v)},grid:{color:'#252a3a'}}}}});
 }
+window.tablePagesReportReset=function(){['reportTransactions','reportCategories','reportLoans','reportSavings'].forEach(k=>tablePages[k]=1);renderReports();};
 window.printMonthlyReport=function(){renderReports();window.print();};
 
 // ======= ACTIVITY HISTORY & UNDO =======
@@ -4350,14 +4490,64 @@ function populateActivityAreas() {
   select.innerHTML='<option value="all">All areas</option>'+areas.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(COLLECTION_LABELS[a]||a)}</option>`).join('');
   if(areas.includes(current))select.value=current;
 }
+let activityPage = 1;
+const ACTIVITY_PAGE_SIZE = 20;
+function activityMonthKey(entry) {
+  const stamp = Number(entry.at || entry.createdAt || 0);
+  if (!stamp || !Number.isFinite(stamp)) return 'undated';
+  const date = new Date(stamp);
+  if (Number.isNaN(date.getTime())) return 'undated';
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+}
+function currentActivityMonth() {
+  const now = new Date();
+  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+}
+function activityMonthLabel(key) {
+  const [year, month] = key.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'});
+}
+function populateActivityMonths() {
+  const select = document.getElementById('activity-month-filter');
+  const previous = select.value || 'current';
+  const current = currentActivityMonth();
+  const months = [...new Set(activityData.map(activityMonthKey))].filter(key => key !== current).sort((a,b) => b.localeCompare(a));
+  select.replaceChildren();
+  const addOption = (value, label) => { const option = document.createElement('option'); option.value=value; option.textContent=label; select.appendChild(option); };
+  addOption('current', 'Current month — ' + activityMonthLabel(current));
+  addOption('all', 'All activity');
+  months.filter(key => key !== 'undated').forEach(key => addOption(key, (key < current ? 'Archived: ' : 'Upcoming: ') + activityMonthLabel(key)));
+  if (months.includes('undated')) addOption('undated', 'Archived: Undated');
+  select.value = [...select.options].some(option => option.value === previous) ? previous : 'current';
+}
+window.resetActivityPage = function() { activityPage = 1; renderActivityHistory(); };
+window.goActivityPage = function(page) { activityPage = page; renderActivityHistory(); };
+function renderActivityPagination(total) {
+  const pages = Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
+  activityPage = Math.max(1, Math.min(activityPage, pages));
+  const pager = document.getElementById('activity-pagination');
+  if (!total) { pager.innerHTML = ''; return; }
+  const start=(activityPage-1)*ACTIVITY_PAGE_SIZE+1, end=Math.min(activityPage*ACTIVITY_PAGE_SIZE,total);
+  let buttons='', last=0;
+  for (let n=1; n<=pages; n++) {
+    if(n!==1 && n!==pages && Math.abs(n-activityPage)>1) continue;
+    if(last && n-last>1) buttons+='<span class="page-info">…</span>';
+    buttons+=`<button type="button" class="page-btn ${n===activityPage?'active':''}" ${n===activityPage?'aria-current="page"':''} aria-label="Page ${n}" onclick="goActivityPage(${n})">${n}</button>`; last=n;
+  }
+  pager.innerHTML=`<span class="page-info">Showing ${start}–${end} of ${total}</span><button type="button" class="page-btn" aria-label="Previous page" ${activityPage===1?'disabled':''} onclick="goActivityPage(${activityPage-1})">‹</button>${buttons}<button type="button" class="page-btn" aria-label="Next page" ${activityPage===pages?'disabled':''} onclick="goActivityPage(${activityPage+1})">›</button>`;
+}
 function renderActivityHistory() {
   const table=document.getElementById('activity-table');if(!table)return;
-  populateActivityAreas();const action=document.getElementById('activity-action-filter').value;const area=document.getElementById('activity-area-filter').value;const search=document.getElementById('activity-search').value.toLowerCase().trim();
-  const sorted=[...activityData].sort((a,b)=>(b.at||b.createdAt||0)-(a.at||a.createdAt||0));const todayStart=parseLocalDate(today()).getTime();
-  document.getElementById('act-total').textContent=sorted.length;document.getElementById('act-today').textContent=sorted.filter(x=>(x.at||x.createdAt||0)>=todayStart).length;document.getElementById('act-undoable').textContent=sorted.filter(x=>x.action==='delete'&&!x.undone).length;document.getElementById('act-last-user').textContent=sorted[0]?.userName||'—';
-  const filtered=sorted.filter(x=>(action==='all'||x.action===action)&&(area==='all'||x.collection===area)&&(!search||[x.title,x.description,x.userName,COLLECTION_LABELS[x.collection],x.collection].join(' ').toLowerCase().includes(search))).slice(0,150);
+  populateActivityAreas(); populateActivityMonths();
+  const month=document.getElementById('activity-month-filter').value, currentMonth=currentActivityMonth();
+  const action=document.getElementById('activity-action-filter').value;const area=document.getElementById('activity-area-filter').value;const search=document.getElementById('activity-search').value.toLowerCase().trim();
+  const sorted=[...activityData].sort((a,b)=>(b.at||b.createdAt||0)-(a.at||a.createdAt||0));const now=new Date();const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();const tomorrowStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
+  document.getElementById('act-total').textContent=sorted.length;document.getElementById('act-today').textContent=sorted.filter(x=>(x.at||x.createdAt||0)>=todayStart&&(x.at||x.createdAt||0)<tomorrowStart).length;document.getElementById('act-undoable').textContent=sorted.filter(x=>x.action==='delete'&&!x.undone).length;document.getElementById('act-last-user').textContent=sorted[0]?.userName||'—';
+  const filtered=sorted.filter(x=>(month==='all'||activityMonthKey(x)===(month==='current'?currentMonth:month))&&(action==='all'||x.action===action)&&(area==='all'||x.collection===area)&&(!search||[x.title,x.description,x.userName,COLLECTION_LABELS[x.collection],x.collection].join(' ').toLowerCase().includes(search)));
+  renderActivityPagination(filtered.length);
+  const pageEntries=filtered.slice((activityPage-1)*ACTIVITY_PAGE_SIZE,activityPage*ACTIVITY_PAGE_SIZE);
   const actionMeta={add:['Added','badge-green'],edit:['Edited','badge-blue'],delete:['Deleted','badge-red'],restore:['Restored','badge-teal']};
-  table.innerHTML=filtered.map(x=>{const stamp=new Date(x.at||x.createdAt||Date.now());const meta=actionMeta[x.action]||[x.action,'badge-blue'];return`<tr><td><div style="font-weight:650;white-space:nowrap;">${stamp.toLocaleDateString('en-US')}</div><div style="font-size:.7rem;color:var(--muted);">${stamp.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'})}</div></td><td>${escapeHtml(x.userName||x.userEmail||'Unknown')}</td><td><span class="badge ${meta[1]}">${meta[0]}</span></td><td>${escapeHtml(COLLECTION_LABELS[x.collection]||x.collection||'—')}</td><td class="activity-record"><div class="activity-record-title">${escapeHtml(x.title||'Record')}</div><div class="activity-record-id">${escapeHtml(x.recordId||'')}</div></td><td><div class="activity-change">${activityChangeSummary(x)}</div></td><td>${x.action==='delete'?(x.undone?'<span class="badge badge-green">Restored</span>':`<button class="btn btn-success btn-xs" onclick="undoActivity('${x.id}')">↶ Undo</button>`):x.action==='restore'?'<span class="badge badge-teal">Recovered</span>':'—'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="empty"><div class="empty-icon">🕘</div><div class="empty-text">No matching activity</div></td></tr>';
+  table.innerHTML=pageEntries.map(x=>{const stamp=activityMonthKey(x)==='undated'?null:new Date(x.at||x.createdAt);const meta=actionMeta[x.action]||[x.action,'badge-blue'];return`<tr><td><div style="font-weight:650;white-space:nowrap;">${stamp?stamp.toLocaleDateString('en-US'):'Unknown date'}</div><div style="font-size:.7rem;color:var(--muted);">${stamp?stamp.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'}):''}</div></td><td>${escapeHtml(x.userName||x.userEmail||'Unknown')}</td><td><span class="badge ${meta[1]}">${meta[0]}</span></td><td>${escapeHtml(COLLECTION_LABELS[x.collection]||x.collection||'—')}</td><td class="activity-record"><div class="activity-record-title">${escapeHtml(x.title||'Record')}</div><div class="activity-record-id">${escapeHtml(x.recordId||'')}</div></td><td><div class="activity-change">${activityChangeSummary(x)}</div></td><td>${x.action==='delete'?(x.undone?'<span class="badge badge-green">Restored</span>':`<button class="btn btn-success btn-xs" onclick="undoActivity('${x.id}')">↶ Undo</button>`):x.action==='restore'?'<span class="badge badge-teal">Recovered</span>':'—'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="empty"><div class="empty-icon">🕘</div><div class="empty-text">No matching activity</div></td></tr>';
 }
 window.refreshActivityHistory=async function(){activityData=await loadCol('activityLog');activityData.sort((a,b)=>(b.at||0)-(a.at||0));renderActivityHistory();toast('Activity history refreshed ✓');};
 async function restoreDeletedEntry(entry) {
@@ -4539,7 +4729,7 @@ window.deleteSale = async function(id) {
 };
 
 window.filterSalesPeriod = function(p, el) {
-  salesFilter = p;
+  salesFilter = p; tablePages.sales = 1;
   document.querySelectorAll('#page-bizsales .period-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderSales();
@@ -4574,6 +4764,7 @@ function renderSales() {
       <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-xs" onclick="editSale('${r.id}')">✏️ Edit</button><button class="btn btn-danger btn-xs" onclick="deleteSale('${r.id}')">Del</button></td>
     </tr>`;
   }).join('') : '<tr><td colspan="8" class="empty"><div class="empty-icon">🛒</div><div class="empty-text">No sales yet — click "+ Add Sale" to record one</div></td></tr>';
+  paginateTable('sales-table','sales');
 }
 
 
