@@ -1408,7 +1408,7 @@
         <div class="section-header" style="align-items:flex-start;gap:14px;flex-wrap:wrap;">
           <div>
             <div class="section-title">🔁 Recurring Expense Centre</div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">See every active weekly, fortnightly, monthly, three-monthly and yearly expense in one place.</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Choose whether each recurring expense is deducted when added or recorded as unpaid. Existing payments stay unchanged.</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-teal" id="recurring-expense-count">0 active</span>
@@ -2576,6 +2576,11 @@ function nextDueDate(dateStr, freq) {
   }
   return d.toISOString().slice(0,10);
 }
+// Older entries inherited their recurring payment behavior from paid/unpaid status.
+// An explicit choice remains independent of the status of any one past bill.
+function recurringAutoDeduct(record) {
+  return typeof record.autoDeduct === 'boolean' ? record.autoDeduct : record.paid === 'paid';
+}
 async function processAutomaticRecurringExpenses() {
   const todayStr = today();
   const series = latestByKey(expenseData.filter(x=>x.recurring), x=>['exp',x.category,x.desc,x.recurring].join('|'));
@@ -2591,8 +2596,8 @@ async function processAutomaticRecurringExpenses() {
       const dueDate = last.dueDate ? nextDueDate(last.dueDate, seed.recurring) : next;
       const entry = {
         category: seed.category, desc: seed.desc, amount: seed.amount, date: next,
-        recurring: seed.recurring, paid: seed.paid || 'unpaid', paidVia: seed.paidVia || '',
-        dueDate, items: seed.items || [], bankTxnId:null, cashTxnId:null,
+        recurring: seed.recurring, paid: recurringAutoDeduct(seed) ? 'paid' : 'unpaid', paidVia: seed.paidVia || '',
+        autoDeduct: recurringAutoDeduct(seed), dueDate, items: seed.items || [], bankTxnId:null, cashTxnId:null,
         autoRecurring:true, seriesKey
       };
       const id = await save('expenses', entry); if (!id) break;
@@ -2656,8 +2661,9 @@ window.quickAddRecurring = async function(source, lastId, nextDate) {
     toast('Recurring transfer added ✓');
   } else if (source === 'expense') {
     const last = expenseData.find(x=>x.id===lastId); if(!last) return;
-    const entry = {category:last.category, desc:last.desc, amount:last.amount, date:nextDate, recurring:last.recurring, paid:last.paid||'unpaid', paidVia:last.paidVia||'', dueDate:last.dueDate?nextDueDate(last.dueDate,last.recurring):nextDate, items:last.items||[], bankTxnId:null, cashTxnId:null, autoRecurring:true, seriesKey:['exp',last.category,last.desc,last.recurring].join('|')};
+    const entry = {category:last.category, desc:last.desc, amount:last.amount, date:nextDate, recurring:last.recurring, paid:recurringAutoDeduct(last)?'paid':'unpaid', autoDeduct:recurringAutoDeduct(last), paidVia:last.paidVia||'', dueDate:last.dueDate?nextDueDate(last.dueDate,last.recurring):nextDate, items:last.items||[], bankTxnId:null, cashTxnId:null, autoRecurring:true, seriesKey:['exp',last.category,last.desc,last.recurring].join('|')};
     const id = await save('expenses', entry);
+    if (!id) return;
     if (entry.paid==='paid' && entry.paidVia==='cash') { const ce={type:'out',desc:'Recurring expense: '+(entry.desc||entry.category),amount:entry.amount,date:nextDate,notes:entry.category,auto:true,linkType:'expense',linkId:id}; const cid=await save('cashTransactions',ce); if(cid){cashData.push({id:cid,...ce});entry.cashTxnId=cid;await update('expenses',id,{cashTxnId:cid});} }
     else if (entry.paid==='paid') { const bid=await createLinkedBankTxn({amount:entry.amount,desc:'Recurring expense: '+(entry.desc||entry.category),category:entry.category,date:nextDate,linkType:'expense',linkId:id}); if(bid){entry.bankTxnId=bid;await update('expenses',id,{bankTxnId:bid});} }
     expenseData.push({id, ...entry});
@@ -3108,10 +3114,11 @@ function renderRecurringExpenseCentre() {
       : dueSoon
         ? `<span style="color:var(--yellow);font-weight:700;">🟡 ${due}<br><small>${due === todayStr ? 'Due today' : 'Due soon'}</small></span>`
         : `<span style="color:var(--text);font-weight:600;">${due||'—'}</span>`;
-    const source = r.paidVia === 'cash' ? '💵 Cash in Hand' : '🏦 Bank';
-    const status = r.paid === 'paid'
-      ? '<span class="badge badge-green">Auto-deduct</span>'
-      : '<span class="badge badge-yellow">Creates as unpaid</span>';
+    const enabled = recurringAutoDeduct(r);
+    const source = enabled ? (r.paidVia === 'cash' ? '💵 Cash in Hand' : '🏦 Bank') : '<span style="color:var(--muted)">No automatic deduction</span>';
+    const status = enabled
+      ? '<span class="badge badge-green">Auto-deduct on</span>'
+      : '<span class="badge badge-yellow">Auto-deduct off</span><div style="font-size:.7rem;color:var(--muted);margin-top:3px;">Added as unpaid</div>';
     return `<tr data-page-date="${escapeHtml(due)}">
       <td><strong>${r.desc||r.category||'Expense'}</strong><div style="font-size:.74rem;color:var(--muted);margin-top:3px;">${r.category||'Other'}</div></td>
       <td><span class="badge badge-teal">${recurringLabel(r.recurring)}</span></td>
@@ -3119,11 +3126,21 @@ function renderRecurringExpenseCentre() {
       <td>${source}</td>
       <td>${dueHtml}</td>
       <td>${status}</td>
-      <td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-ghost btn-xs" onclick="editExpenseQuick('${r.id}')">✏️ Edit</button><button class="btn btn-ghost btn-xs" onclick="showRecurringExpenseRecords('${r.id}')">View records</button></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-ghost btn-xs" onclick="toggleRecurringDeduction('${r.id}')" aria-label="${enabled?'Turn off':'Turn on'} automatic deduction for ${escapeHtml(r.desc||r.category||'expense')}">${enabled?'Turn off auto-deduct':'Turn on auto-deduct'}</button><button class="btn btn-ghost btn-xs" onclick="editExpenseQuick('${r.id}')">✏️ Edit</button><button class="btn btn-ghost btn-xs" onclick="showRecurringExpenseRecords('${r.id}')">View records</button></td>
     </tr>`;
   }).join('');
   paginateTable('recurring-expense-table','recurringExpenses');
 }
+window.toggleRecurringDeduction = async function(id) {
+  const entry = expenseData.find(x=>x.id===id && x.recurring);
+  if (!entry) { toast('Recurring expense not found', 'error'); return; }
+  const autoDeduct = !recurringAutoDeduct(entry);
+  const saved = await update('expenses', id, {autoDeduct});
+  if (!saved) return;
+  expenseData = expenseData.map(x=>x.id===id?{...x,autoDeduct}:x);
+  renderExpenses(); renderDashboard();
+  toast(autoDeduct ? 'Auto-deduct enabled for future recurring entries' : 'Auto-deduct off — future recurring entries will be unpaid');
+};
 window.scrollToAddExpense = function() {
   openAddExpenseModal({recurring:'monthly'});
 };
