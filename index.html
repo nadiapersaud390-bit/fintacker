@@ -1408,10 +1408,10 @@
         <div class="section-header" style="align-items:flex-start;gap:14px;flex-wrap:wrap;">
           <div>
             <div class="section-title">🔁 Recurring Expense Centre</div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Choose whether each recurring expense is deducted when added or recorded as unpaid. Existing payments stay unchanged.</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Auto-deduct items appear below. When turned off, they move to the separate section; new recurring entries are recorded as unpaid. Existing payments stay unchanged.</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="badge badge-teal" id="recurring-expense-count">0 active</span>
+            <span class="badge badge-teal" id="recurring-expense-count">0 auto-deduct on</span>
             <button class="btn btn-ghost btn-sm" onclick="scrollToAddExpense()">＋ Add recurring expense</button>
           </div>
         </div>
@@ -1422,6 +1422,14 @@
             <tbody id="recurring-expense-table"></tbody>
           </table>
         </div>
+        <details id="recurring-off-section" style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+          <summary style="cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:600;">Auto-deduct turned off (<span id="recurring-off-count">0</span>)</summary>
+          <p style="color:var(--muted);font-size:.76rem;margin:10px 0;line-height:1.5;">These items are hidden from the list above. You can turn auto-deduct back on here; recurring entries added while it is off remain unpaid until you mark them paid.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Expense</th><th>Frequency</th><th>Amount</th><th>Paid From</th><th>Due Date</th><th>Current Status</th><th>Action</th></tr></thead>
+            <tbody id="recurring-off-table"></tbody>
+          </table></div>
+        </details>
       </div>
 
       <!-- Budget Limits -->
@@ -3089,20 +3097,20 @@ function renderRecurringExpenseCentre() {
       return an.localeCompare(bn);
     });
 
-  count.textContent = series.length + ' active';
-  const totals = ['weekly','fortnightly','monthly','3months','yearly'].map(freq => ({freq, count:series.filter(x=>x.recurring===freq).length}));
+  const enabledSeries = series.filter(recurringAutoDeduct);
+  const disabledSeries = series.filter(x=>!recurringAutoDeduct(x));
+  const offTable = document.getElementById('recurring-off-table');
+  const offCount = document.getElementById('recurring-off-count');
+  count.textContent = enabledSeries.length + ' auto-deduct on';
+  offCount.textContent = disabledSeries.length;
+  const totals = ['weekly','fortnightly','monthly','3months','yearly'].map(freq => ({freq, count:enabledSeries.filter(x=>x.recurring===freq).length}));
   summary.innerHTML = totals.map(x => `<div class="stat-card" style="padding:14px 16px;min-width:0;">
     <div class="stat-label">${recurringLabel(x.freq)}</div>
     <div class="stat-value accent" style="font-size:1.35rem;">${x.count}</div>
   </div>`).join('');
 
-  if (!series.length) {
-    table.innerHTML = '<tr><td colspan="7" class="empty"><div class="empty-icon">🔁</div><div class="empty-text">No recurring expenses have been set up yet.</div></td></tr>';
-    paginateTable('recurring-expense-table','recurringExpenses'); return;
-  }
-
   const todayStr = today();
-  table.innerHTML = series.map(r => {
+  const recurringRow = r => {
     // IMPORTANT: r.dueDate is the due date the user entered for THIS expense.
     // Previously this view called nextDueDate(r.date, r.recurring), which shifted
     // a 16/07/2026 due date to 16/08/2026 and made the register look one period late.
@@ -3128,7 +3136,9 @@ function renderRecurringExpenseCentre() {
       <td>${status}</td>
       <td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-ghost btn-xs" onclick="toggleRecurringDeduction('${r.id}')" aria-label="${enabled?'Turn off':'Turn on'} automatic deduction for ${escapeHtml(r.desc||r.category||'expense')}">${enabled?'Turn off auto-deduct':'Turn on auto-deduct'}</button><button class="btn btn-ghost btn-xs" onclick="editExpenseQuick('${r.id}')">✏️ Edit</button><button class="btn btn-ghost btn-xs" onclick="showRecurringExpenseRecords('${r.id}')">View records</button></td>
     </tr>`;
-  }).join('');
+  };
+  table.innerHTML = enabledSeries.map(recurringRow).join('') || '<tr><td colspan="7" class="empty"><div class="empty-icon">🔁</div><div class="empty-text">No recurring expenses have auto-deduct turned on.</div></td></tr>';
+  offTable.innerHTML = disabledSeries.map(recurringRow).join('') || '<tr><td colspan="7" class="empty"><div class="empty-text">No items have auto-deduct turned off.</div></td></tr>';
   paginateTable('recurring-expense-table','recurringExpenses');
 }
 window.toggleRecurringDeduction = async function(id) {
